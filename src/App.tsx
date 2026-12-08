@@ -1,0 +1,118 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { LayoutDashboard, ArrowLeftRight, ChartNoAxesCombined, PiggyBank, Wallet, Tags, Repeat2, Import, Settings as SettingsIcon, LogOut, Plus, Menu, X, ChevronRight, RefreshCw, Cloud, Laptop, WifiOff } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useStore } from './store'
+import type { Transaction } from './types'
+import { currentMonth } from './lib/finance'
+import Auth, { PasswordReset } from './components/Auth'
+import { Empty, Notice } from './components/ui'
+import TransactionForm from './components/TransactionForm'
+import { ThemeToggle } from './components/AppearanceControls'
+
+const Dashboard = lazy(() => import('./pages/Overview').then(m => ({ default: m.Dashboard })))
+const Transactions = lazy(() => import('./pages/Overview').then(m => ({ default: m.Transactions })))
+const Reports = lazy(() => import('./pages/Overview').then(m => ({ default: m.Reports })))
+const Budgets = lazy(() => import('./pages/Management').then(m => ({ default: m.Budgets })))
+const Wallets = lazy(() => import('./pages/Management').then(m => ({ default: m.Wallets })))
+const Categories = lazy(() => import('./pages/Management').then(m => ({ default: m.Categories })))
+const RecurringPage = lazy(() => import('./pages/Management').then(m => ({ default: m.RecurringPage })))
+const ImportPage = lazy(() => import('./pages/Import'))
+const Settings = lazy(() => import('./pages/Settings'))
+const NAV: { id: string; label: string; icon: LucideIcon; group: number }[] = [
+  { id: 'dashboard', label: 'ภาพรวมการเงิน', icon: LayoutDashboard, group: 0 },
+  { id: 'transactions', label: 'รายการรับ–จ่าย', icon: ArrowLeftRight, group: 0 },
+  { id: 'budget', label: 'งบประมาณ', icon: PiggyBank, group: 0 },
+  { id: 'reports', label: 'รายงานและวิเคราะห์', icon: ChartNoAxesCombined, group: 0 },
+  { id: 'wallets', label: 'บัญชีเงิน', icon: Wallet, group: 1 },
+  { id: 'categories', label: 'หมวดหมู่', icon: Tags, group: 1 },
+  { id: 'recurring', label: 'รายการประจำ', icon: Repeat2, group: 1 },
+  { id: 'import', label: 'นำเข้ารายการ', icon: Import, group: 1 },
+  { id: 'settings', label: 'ตั้งค่าและสำรองข้อมูล', icon: SettingsIcon, group: 2 },
+]
+function getPage() {
+  const path = location.hash.slice(1)
+  return NAV.some(n => n.id === path) ? path : 'dashboard'
+}
+export default function App() {
+  const { data, demo, session, ready, error, online, loading, logout, refresh, recovery } = useStore()
+  const [page, setPage] = useState(getPage)
+  const [menu, setMenu] = useState(false)
+  const [month, setMonth] = useState(currentMonth())
+  const [form, setForm] = useState<Transaction | 'new' | null>(null)
+  const [toast, setToast] = useState('')
+  const [update, setUpdate] = useState(false)
+  const sidebarRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const hash = () => { setPage(getPage()); setMenu(false); window.scrollTo(0, 0) }
+    const available = () => setUpdate(true)
+    window.addEventListener('hashchange', hash); window.addEventListener('pwa-update', available)
+    return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('pwa-update', available) }
+  }, [])
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timer) }, [toast])
+  useEffect(() => {
+    if (!menu) return
+    const previous = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    // Focus after the newly opened drawer's visibility has been applied by the browser.
+    const frame = requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLElement>('.mobile-close')?.focus({ preventScroll: true }))
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(false)
+      if (e.key !== 'Tab') return
+      const nodes = [...(sidebarRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])].filter(n => n.offsetParent !== null)
+      const first = nodes[0], last = nodes[nodes.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+    }
+    document.addEventListener('keydown', key)
+    return () => {
+      cancelAnimationFrame(frame); document.body.style.overflow = overflow
+      document.removeEventListener('keydown', key); previous?.focus({ preventScroll: true })
+    }
+  }, [menu])
+  const navigate = (id: string) => { location.hash = id; setPage(id); setMenu(false) }
+  const onAdd = () => setForm('new')
+  const onEdit = (t: Transaction) => setForm(t)
+  if (!ready) return <div className="boot-screen"><RefreshCw className="spin" /><p>กำลังเปิดพื้นที่การเงินของคุณ…</p></div>
+  if (recovery) return <><ThemeToggle floating /><PasswordReset /></>
+  if (!demo && !session) return <><ThemeToggle floating /><Auth /></>
+  const active = NAV.find(n => n.id === page)!
+  const userName = demo ? 'ผู้ใช้โหมดทดลอง' : String(session?.user.user_metadata.full_name || 'บัญชีส่วนตัว')
+  return <div className="app-shell">
+    <a className="skip-link" href="#main">ข้ามไปเนื้อหา</a>
+    {menu && <button className="sidebar-backdrop" aria-label="ปิดเมนู" onClick={() => setMenu(false)} />}
+    <aside ref={sidebarRef} className={`sidebar ${menu ? 'open' : ''}`} aria-label="เมนูหลัก">
+      <button className="brand" onClick={() => navigate('dashboard')}><span className="brand-icon"><Wallet size={25} /></span><span>smart<span className="brand-light">expense</span><small>EVERY BAHT, A BETTER DAY.</small></span></button>
+      <button className="mobile-close icon-button" onClick={() => setMenu(false)} aria-label="ปิดเมนู"><X size={22} /></button>
+      <div className="workspace-label">พื้นที่การเงินของฉัน</div>
+      <nav>{[0, 1, 2].map(group => <div className="nav-group" key={group}>{group === 1 && <span className="nav-group-label">จัดการการเงิน</span>}{NAV.filter(n => n.group === group).map(n => <button key={n.id} className={`nav-link ${page === n.id ? 'active' : ''}`} aria-current={page === n.id ? 'page' : undefined} onClick={() => navigate(n.id)}><n.icon size={19} strokeWidth={1.8} /><span>{n.label}</span>{n.id === 'import' && <small className="new-tag">SMART</small>}</button>)}</div>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-promo"><span className="promo-leaf">✦</span><strong>เล็กน้อยในทุกวัน<br />สู่เป้าหมายที่ยิ่งใหญ่</strong><p>เริ่มจากการรู้ว่าเงินไปไหน</p><button onClick={() => navigate('budget')}>วางแผนงบประมาณ <ChevronRight size={15} /></button></div><div className="local-status">{demo ? <Laptop size={15} /> : <Cloud size={15} />}<span>{demo ? 'โหมดทดลอง · บนอุปกรณ์นี้' : 'เชื่อมต่อ Supabase'}</span><i className="live-dot" /></div></div>
+    </aside>
+    <div className="app-content" inert={menu}>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMenu(!menu)} aria-label="เปิดเมนู" aria-expanded={menu}><Menu size={23} /></button><span className="breadcrumb"><span>พื้นที่ของฉัน</span> <ChevronRight size={13} /> <strong>{active.label}</strong></span></div><div className="topbar-right"><span className={`connection-pill ${!online ? 'offline' : ''}`}>{online ? <span className="live-dot" /> : <WifiOff size={13} />}{demo ? 'ทดลอง' : online ? 'เชื่อมต่อแล้ว' : 'ออฟไลน์'}</span><ThemeToggle />{!demo && <button className="icon-button" aria-label="รีเฟรชข้อมูล" title="รีเฟรชข้อมูล" onClick={() => void refresh()} disabled={loading}><RefreshCw size={17} className={loading ? 'spin' : ''} /></button>}<div className="topbar-divider" /><div className="user-avatar">{userName.slice(0, 1)}</div><div className="user-info"><strong>{userName}</strong><small>{demo ? 'ข้อมูลตัวอย่าง · ไม่ใช่ยอดเงินจริง' : 'บัญชีส่วนตัว'}</small></div><button className="icon-button" aria-label="ออกจากระบบ" title="ออกจากระบบ" onClick={() => void logout().catch(e => setToast((e as Error).message))}><LogOut size={17} /></button></div></header>
+      <main id="main" className="main-content">
+        {demo && <div className="demo-banner"><Laptop size={15} /><span>โหมดทดลอง: ข้อมูลตัวอย่างเก็บเฉพาะเบราว์เซอร์นี้ ไม่ซิงก์ข้ามอุปกรณ์</span><button onClick={() => void logout()}>ใช้บัญชีจริง <ChevronRight size={13} /></button></div>}
+        {!online && <Notice><WifiOff size={16} /> ไม่มีอินเทอร์เน็ต {demo ? 'โหมดทดลองยังบันทึกบนเครื่องได้' : 'เชื่อมต่ออินเทอร์เน็ตก่อนโหลดหรือบันทึกข้อมูล ยอดที่แสดงอาจไม่ใช่ยอดล่าสุด'}</Notice>}
+        {error && <Notice tone="error">{error} <button className="text-button" onClick={() => void refresh()}>ลองอีกครั้ง</button></Notice>}
+        {update && <Notice>มีเวอร์ชันใหม่ กรุณาบันทึกงานก่อนอัปเดต <button className="text-button" onClick={() => window.dispatchEvent(new Event('pwa-apply'))}>อัปเดตตอนนี้</button></Notice>}
+        {!demo && error && !data.accounts.length ? <section className="panel"><Empty title="ยังไม่สามารถโหลดข้อมูลจริง" detail="ระบบไม่ใช้ข้อมูลตัวอย่างแทนยอดเงินจริง กรุณาตรวจสอบการเชื่อมต่อและฐานข้อมูลก่อน" action={<button className="button primary" onClick={() => void refresh()}>ลองโหลดอีกครั้ง</button>} /></section> :
+          loading && !data.accounts.length ? <div className="boot-screen"><RefreshCw className="spin" /><p>กำลังโหลดข้อมูล…</p></div> :
+          <Suspense fallback={<div className="boot-screen"><RefreshCw className="spin" /><p>กำลังโหลดหน้าจอ…</p></div>}>
+            {page === 'dashboard' && <Dashboard onAdd={onAdd} onEdit={onEdit} navigate={navigate} month={month} setMonth={setMonth} />}
+            {page === 'transactions' && <Transactions onAdd={onAdd} onEdit={onEdit} />}
+            {page === 'budget' && <Budgets month={month} setMonth={setMonth} />}
+            {page === 'reports' && <Reports month={month} setMonth={setMonth} />}
+            {page === 'wallets' && <Wallets />}
+            {page === 'categories' && <Categories />}
+            {page === 'recurring' && <RecurringPage />}
+            {page === 'import' && <ImportPage />}
+            {page === 'settings' && <Settings />}
+          </Suspense>}
+        <footer className="page-footer"><span>Smart Expense <span>·</span> เงินชัดเจน ชีวิตเบาขึ้น</span><span>สร้างนิสัยการเงินที่ดี ทีละวัน <span className="footer-sparkle">✦</span></span></footer>
+      </main>
+    </div>
+    <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button onClick={() => setMenu(!menu)} aria-label="เมนูเพิ่มเติม"><Menu size={22} /><span>เพิ่มเติม</span></button></nav>
+    {form && <TransactionForm transaction={form === 'new' ? undefined : form} onClose={() => setForm(null)} onSaved={() => setToast('บันทึกรายการเรียบร้อยแล้ว')} />}
+    {toast && <div className="toast" role="status">{toast}<button aria-label="ปิดข้อความ" onClick={() => setToast('')}><X size={15} /></button></div>}
+  </div>
+}
