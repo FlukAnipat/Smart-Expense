@@ -5,7 +5,7 @@ Vercel ให้บริการ React/PWA ส่วนข้อมูลแ�
 
 ## ก่อนเริ่ม
 
-หน้า “รอจัดหมวด” และล็อกอิน username สำหรับบัญชีเดิม: ดู [PERSONAL-SETUP.md](PERSONAL-SETUP.md) (migration 005; username ต้องใช้ server-only env เพิ่ม)
+หน้า “รอจัดหมวด” และล็อกอิน username สำหรับบัญชีเดิม: ดู [PERSONAL-SETUP.md](PERSONAL-SETUP.md) (migrations 005 → 006; username ต้องใช้ server-only env เพิ่ม)
 
 หากต้องการรับแจ้งเตือนผ่าน iPhone Shortcuts ให้ทำตาม [SHORTCUT-SETUP.md](SHORTCUT-SETUP.md) และรัน migration 004 เพิ่มหลัง 001–003
 
