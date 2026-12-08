@@ -29,6 +29,7 @@ export interface Transaction {
   source: 'manual' | 'text' | 'csv' | 'recurring'
   import_key: string | null
   created_at: string
+  needs_review?: boolean
 }
 export interface Budget {
   id: string

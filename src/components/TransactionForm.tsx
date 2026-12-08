@@ -24,6 +24,7 @@ export default function TransactionForm({ transaction, initial, onClose, onSaved
   const [allCategories, setAllCategories] = useState(false)
   const [nativeTyping, setNativeTyping] = useState(false)
   const [error, setError] = useState('')
+  const [reviewed, setReviewed] = useState(true)
   const submitLock = useRef(false)
   const amountInput = useRef<HTMLInputElement>(null)
   const categories = data.categories.filter(c => c.type === type)
@@ -51,7 +52,7 @@ export default function TransactionForm({ transaction, initial, onClose, onSaved
         import_key: transaction?.import_key ?? initial?.import_key ?? null,
       }
       validateDraft(draft, data.categories, data.accounts)
-      if (transaction) await save('transactions', { ...draft }, transaction.id)
+      if (transaction) await save('transactions', { ...draft, ...(transaction.needs_review ? {needs_review:!reviewed} : {}) }, transaction.id)
       else await addTransactions([draft], draft.source === 'text' ? 'text' : undefined)
       rememberEntry(userId, type, category, account)
       onSaved(); onClose()
@@ -74,6 +75,7 @@ export default function TransactionForm({ transaction, initial, onClose, onSaved
           {details && <div className="entry-details"><label>วันที่<input type="date" required min="2000-01-01" max="2100-12-31" value={date} onChange={e => setDate(e.target.value)} /></label><label>รายละเอียด / หมายเหตุ<input maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="เช่น กาแฟตอนเช้า (ไม่บังคับ)" /></label></div>}
         </div>
         {error && <Notice tone="error">{error}</Notice>}
+        {transaction?.needs_review && <label className="review-check"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)} /> จัดหมวดและตรวจรายการนี้เรียบร้อยแล้ว</label>}
         {!data.accounts.length && <Notice tone="error">เพิ่มบัญชีในหน้า “บัญชีเงิน” ก่อนบันทึก</Notice>}
       </fieldset>
       <div className={`entry-bottom ${nativeTyping ? 'native-typing' : ''}`}>

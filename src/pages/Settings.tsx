@@ -6,6 +6,7 @@ import { Notice } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { AppearanceSettings } from '../components/AppearanceControls'
 import ShortcutSettings from '../components/ShortcutSettings'
+import UsernameSettings from '../components/UsernameSettings'
 
 export default function Settings() {
   const { data, demo, session } = useStore()
@@ -16,6 +17,7 @@ export default function Settings() {
   return <>
     <div className="page-heading"><div><span className="eyebrow">YOUR SPACE, YOUR SETTINGS</span><h1>ตั้งค่าและสำรองข้อมูล</h1><p>ดูแลข้อมูลของคุณ และใช้งานอย่างสบายใจ</p></div></div>
     <AppearanceSettings />
+    <UsernameSettings />
     <ShortcutSettings />
     <div className="two-columns settings-grid">
       <section className="panel"><div className="panel-heading"><h2><Cloud size={19} /> สถานะการเชื่อมต่อ</h2></div><dl className="settings-details"><div><dt>โหมดการใช้งาน</dt><dd>{demo ? 'ทดลองในเครื่อง' : 'Supabase Cloud'}</dd></div><div><dt>บัญชีผู้ใช้</dt><dd>{demo ? 'ไม่ต้องเข้าสู่ระบบ' : session?.user.email}</dd></div><div><dt>การซิงก์</dt><dd>{demo ? 'ไม่ซิงก์ข้ามอุปกรณ์' : 'Realtime + รีเฟรชเมื่อกลับเข้าเว็บ'}</dd></div><div><dt>สกุลเงิน</dt><dd>บาทไทย (THB)</dd></div></dl>

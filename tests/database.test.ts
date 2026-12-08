@@ -11,6 +11,7 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(`
       create role anon;
       create role authenticated;
+      create role service_role;
       create schema auth;
       create table auth.users(id uuid primary key, raw_user_meta_data jsonb default '{}');
       create function auth.uid() returns uuid language sql stable as
@@ -24,8 +25,80 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(readFileSync('supabase/migrations/202612080002_account_appearance.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/202612080003_savings_goals.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/202612080004_shortcut_automation.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
+  it('reviews atomically without changing money; protects usernames and throttles login', async () => {
+    await db.exec(`begin;
+      insert into auth.users(id) values('70000000-0000-4000-8000-000000000001'),('70000000-0000-4000-8000-000000000002');
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000001',true);
+      do $$
+      declare a uuid; c uuid; other_c uuid; t uuid; t2 uuid; n integer;
+      begin
+        select id into a from public.accounts limit 1;
+        select id into c from public.categories where type='expense' limit 1;
+        select id into other_c from public.categories where type='income' limit 1;
+        insert into public.transactions(user_id,type,amount,account_id,category_id,date,note,source,import_key)
+          values(auth.uid(),'expense',42,a,c,current_date,'bank','text','shortcut:test') returning id into t;
+        insert into public.transactions(user_id,type,amount,account_id,category_id,date,note,source)
+          values(auth.uid(),'expense',10,a,c,current_date,'manual','manual') returning id into t2;
+        if not(select needs_review from public.transactions where id=t) then raise exception 'FAIL: shortcut not flagged'; end if;
+        if (select needs_review from public.transactions where id=t2) then raise exception 'FAIL: manual flagged'; end if;
+        begin
+          perform public.review_transactions(array[t,t2],c,'food');
+          raise exception 'FAIL: partial review accepted';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+        if not(select needs_review from public.transactions where id=t) then raise exception 'FAIL: partial commit'; end if;
+        begin
+          perform public.review_transactions(array[t],other_c,null);
+          raise exception 'FAIL: income category accepted for expense';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+        begin
+          perform public.review_transactions(array[t,'70000000-0000-4000-8000-000000000099'::uuid],c,null);
+          raise exception 'FAIL: inaccessible ID accepted';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+        n:=public.review_transactions(array[t],c,'ข้าวเที่ยง');
+        if n<>1 or (select needs_review from public.transactions where id=t)
+          or (select amount from public.transactions where id=t)<>42
+          or (select note from public.transactions where id=t)<>'ข้าวเที่ยง'
+          then raise exception 'FAIL: wrong review result'; end if;
+        perform public.set_login_username('Fluk.Test');
+        if not exists(select 1 from public.login_usernames where username='fluk.test') then raise exception 'FAIL: username normalization'; end if;
+        begin
+          perform public.consume_username_login(repeat('a',64));
+          raise exception 'FAIL: client can access login throttle';
+        exception when insufficient_privilege then null; end;
+      end $$;
+      select set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000002',true);
+      do $$ begin
+        if exists(select 1 from public.login_usernames) then raise exception 'FAIL: username leaked'; end if;
+        if exists(select 1 from public.transactions) then raise exception 'FAIL: transaction leaked'; end if;
+        begin
+          perform public.set_login_username('FLUK.TEST');
+          raise exception 'FAIL: username collision allowed';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+      end $$;
+      set local role anon;
+      do $$ begin
+        begin
+          perform * from public.login_usernames;
+          raise exception 'FAIL: anonymous usernames readable';
+        exception when insufficient_privilege then null; end;
+        begin
+          perform public.set_login_username('attacker');
+          raise exception 'FAIL: anonymous username write';
+        exception when insufficient_privilege then null; end;
+      end $$;
+      reset role;
+      do $$ begin
+        for i in 1..10 loop
+          if not public.consume_username_login(repeat('a',64)) then raise exception 'FAIL: early rate limit'; end if;
+        end loop;
+        if public.consume_username_login(repeat('a',64)) then raise exception 'FAIL: rate limit bypass'; end if;
+      end $$;
+      rollback;`)
+  })
   it('passes adversarial RLS, FK, atomic import and duplicate checks', async () => {
     await expect(db.exec(readFileSync('supabase/tests/security.sql', 'utf8'))).resolves.toBeDefined()
   })

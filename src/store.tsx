@@ -32,6 +32,7 @@ interface Store {
   deleteTransaction: (transaction: Transaction) => Promise<void>
   undoDelete: () => Promise<void>
   dismissUndo: () => void
+  reviewTransactions: (ids: string[], categoryId: string, note?: string) => Promise<void>
 }
 const Context = createContext<Store | null>(null)
 export const useStore = () => {
@@ -45,7 +46,7 @@ function friendlyError(error: unknown): string {
   if (raw.code === '23503') return 'ข้อมูลมีรายการอ้างอิงอยู่ หรือบัญชี/หมวดหมู่ไม่ถูกต้อง กรุณาตรวจสอบก่อนลบ'
   if (raw.code === '42501') return 'ไม่มีสิทธิ์ดำเนินการ กรุณาเข้าสู่ระบบใหม่และตรวจสอบ RLS'
   if (raw.code === 'PGRST205' || raw.code === '42P01') return 'ฐานข้อมูลยังไม่ครบ กรุณารัน migrations ตาม README (รวม 202612080003_savings_goals.sql สำหรับเป้าหมาย)'
-  if (raw.code === 'PGRST204' || raw.code === '42703') return 'ฐานข้อมูลยังไม่มีฟิลด์ใหม่ กรุณารัน migration 202612080002_account_appearance.sql ใน Supabase'
+  if (raw.code === 'PGRST204' || raw.code === '42703') return 'ฐานข้อมูลยังไม่มีฟิลด์ใหม่ กรุณารัน migrations ที่ยังขาด รวม 005_personal_workflow ใน Supabase'
   return raw.message ?? 'เกิดข้อผิดพลาด กรุณาลองใหม่'
 }
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -264,6 +265,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return count
     })
   }
+  async function reviewTransactions(ids: string[], categoryId: string, note?: string) {
+    await mutate(async () => {
+      const current=dataRef.current
+      const category=current.categories.find(c=>c.id===categoryId)
+      const unique=new Set(ids)
+      const rows=current.transactions.filter(t=>unique.has(t.id))
+      if(!category || !ids.length || ids.length>200 || unique.size!==ids.length
+        || rows.length!==ids.length || rows.some(t=>!t.needs_review || t.type!==category.type))
+        throw new Error('เลือกหมวดให้ตรงประเภทรายการ และเลือกครั้งละไม่เกิน 200 รายการที่ยังรอจัดหมวด')
+      if(note!==undefined && note.length>500) throw new Error('รายละเอียดต้องไม่เกิน 500 ตัวอักษร')
+      if(demo) {
+        commitLocal({...current,transactions:current.transactions.map(t=>unique.has(t.id)
+          ? {...t,category_id:categoryId,needs_review:false,...(note===undefined?{}:{note:note.trim()})} : t)})
+      } else {
+        const {error:e}=await supabase!.rpc('review_transactions',{p_ids:ids,p_category_id:categoryId,p_note:note??null})
+        if(e) throw e
+        await refresh()
+      }
+    })
+  }
   async function deleteTransaction(transaction: Transaction) {
     const owner = userId
     if (!owner || transaction.user_id !== owner) throw new Error('ไม่มีสิทธิ์ลบรายการนี้')
@@ -298,6 +319,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{
     data, session, demo, ready, loading, busy, error, online, recovery, setRecovery,
     startDemo, logout, refresh, save, remove, addTransactions, runRecurring,
-    deleted, deleteTransaction, undoDelete, dismissUndo: () => setDeleted(null),
+    deleted, deleteTransaction, undoDelete, dismissUndo: () => setDeleted(null), reviewTransactions,
   }}>{children}</Context.Provider>
 }

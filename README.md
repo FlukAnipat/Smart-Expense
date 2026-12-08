@@ -372,5 +372,7 @@ public/                       PWA icons + Cloudflare headers/SPA redirects
 - การอัปเดตยอดเป็นการตั้งยอดรวมล่าสุด ไม่ใช่การบวกยอดแบบสะสม หากแก้เป้าหมายเดียวกันหลายอุปกรณ์พร้อมกัน ค่าบันทึกล่าสุดจะชนะ
 # iPhone Shortcuts automation
 
+ใช้งานส่วนตัว จัดหมวดรายการอัตโนมัติภายหลัง และตั้ง username ให้บัญชีเดิม: [PERSONAL-SETUP.md](PERSONAL-SETUP.md)
+
 การรับแจ้งเตือนกรุงไทยผ่าน Shortcut และจุดรับข้อมูล Vercel อยู่ใน [SHORTCUT-SETUP.md](SHORTCUT-SETUP.md)
 ต้องรัน migration 004 และ deploy API ก่อนใช้งานจริง ยังต้องทดสอบบนเครื่องเมื่อหน้าจอล็อก ไม่ใช่การเชื่อม API ธนาคารโดยตรง

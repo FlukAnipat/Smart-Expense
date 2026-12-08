@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, ArrowLeftRight, ChartNoAxesCombined, PiggyBank, Wallet, Tags, Repeat2, Import, Settings as SettingsIcon, LogOut, Plus, Menu, X, ChevronRight, RefreshCw, Cloud, Laptop, WifiOff, Target } from 'lucide-react'
+import { LayoutDashboard, ArrowLeftRight, ChartNoAxesCombined, PiggyBank, Wallet, Tags, Repeat2, Import, Settings as SettingsIcon, LogOut, Plus, Menu, X, ChevronRight, RefreshCw, Cloud, Laptop, WifiOff, Target, Inbox } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useStore } from './store'
 import type { Transaction } from './types'
@@ -21,9 +21,11 @@ const RecurringPage = lazy(() => import('./pages/Management').then(m => ({ defau
 const ImportPage = lazy(() => import('./pages/Import'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Goals = lazy(() => import('./pages/Goals'))
+const Review = lazy(() => import('./pages/Review'))
 const NAV: { id: string; label: string; icon: LucideIcon; group: number }[] = [
   { id: 'dashboard', label: 'ภาพรวมการเงิน', icon: LayoutDashboard, group: 0 },
   { id: 'transactions', label: 'รายการรับ–จ่าย', icon: ArrowLeftRight, group: 0 },
+  { id: 'review', label: 'รอจัดหมวด', icon: Inbox, group: 0 },
   { id: 'budget', label: 'งบประมาณ', icon: PiggyBank, group: 0 },
   { id: 'goals', label: 'เป้าหมายที่อยากได้', icon: Target, group: 0 },
   { id: 'reports', label: 'รายงานและวิเคราะห์', icon: ChartNoAxesCombined, group: 0 },
@@ -52,7 +54,9 @@ export default function App() {
     if (!identity) { launchIdentity.current = null; return }
     if (loading || !data.accounts.length || launchIdentity.current === identity) return
     launchIdentity.current = identity
-    if (getPage() === 'dashboard') setForm('new')
+    // Bank notifications already save automatically. Real users land on their overview,
+    // without a manual-entry dialog on every launch. Preserve demo's guided quick entry.
+    if (demo && getPage() === 'dashboard') setForm('new')
   }, [demo, session?.user.id, loading, data.accounts.length])
   useEffect(() => {
     const hash = () => { setPage(getPage()); setMenu(false); window.scrollTo(0, 0) }
@@ -112,6 +116,7 @@ export default function App() {
           <Suspense fallback={<Skeleton />}>
             {page === 'dashboard' && <Dashboard onAdd={onAdd} onEdit={onEdit} navigate={navigate} month={month} setMonth={setMonth} />}
             {page === 'transactions' && <Transactions onAdd={onAdd} onEdit={onEdit} />}
+            {page === 'review' && <Review onEdit={onEdit} />}
             {page === 'budget' && <Budgets month={month} setMonth={setMonth} />}
             {page === 'goals' && <Goals />}
             {page === 'reports' && <Reports month={month} setMonth={setMonth} />}

@@ -1,0 +1,12 @@
+.review-controls { display: grid; gap: 14px; margin: 18px 0; }
+.review-check { display: flex; align-items: center; gap: 10px; }
+.review-check input,.review-select input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.review-controls .button { justify-self: start; }
+.review-row { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+.review-select { display: flex; gap: 12px; align-items: center; min-width: 0; margin: 0; flex: 1; }
+.review-select span { min-width: 0; }.review-select strong { overflow-wrap: anywhere; }
+.review-select small { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.review-row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+.review-shortcut { margin: 18px 0; width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border: 1px solid var(--border); border-radius: 16px; color: var(--text); background: var(--surface); }
+.review-shortcut small { display: block; color: var(--muted); margin-top: 6px; }
+@media(max-width:480px) { .review-row { flex-wrap: wrap; }.review-row-actions { flex-direction: row; justify-content: space-between; width: 100%; padding-left: 32px; align-items: center; }.review-controls .button { width:100%; }.review-select strong { font-size:14px; } }

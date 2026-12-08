@@ -1,0 +1,41 @@
+import {expect,test} from '@playwright/test'
+test('reviews bank transactions individually and in bulk without changing balances',async({page})=>{
+  await page.goto('/#review')
+  await page.getByRole('button',{name:'ลองใช้โหมดทดลอง'}).click()
+  await expect(page.getByRole('heading',{name:'รอจัดหมวด',exact:true})).toBeVisible()
+  await page.evaluate(()=>{
+    const key='smart-expense-demo-v1'
+    const data=JSON.parse(localStorage.getItem(key)!)
+    const cat=data.categories.find((c:{type:string})=>c.type==='expense')
+    for(let i=0;i<2;i++) data.transactions.push({id:crypto.randomUUID(),user_id:data.accounts[0].user_id,
+      type:'expense',amount:20+i,account_id:data.accounts[0].id,category_id:cat.id,date:'2026-12-08',
+      note:`กรุงไทย · เงินออก · 12:0${i}`,source:'text',import_key:`shortcut:test${i}`,created_at:new Date().toISOString(),needs_review:true})
+    localStorage.setItem(key,JSON.stringify(data))
+  })
+  await page.reload()
+  await page.getByRole('button',{name:'ลองใช้โหมดทดลอง'}).click()
+  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.map((t:{id:string,amount:number,account_id:string,date:string})=>({id:t.id,amount:t.amount,account_id:t.account_id,date:t.date})))
+  await page.getByRole('button',{name:'เติมรายละเอียด'}).first().click()
+  const dialog=page.getByRole('dialog',{name:'แก้ไขรายการ'})
+  await dialog.getByLabel('รายละเอียด / หมายเหตุ').fill('ข้าวเช้า')
+  await dialog.getByRole('button',{name:'บันทึกรายการ',exact:true}).click()
+  await expect(page.getByRole('button',{name:'เติมรายละเอียด'})).toHaveCount(1)
+  await page.getByRole('button',{name:'เลือกทั้งหมด',exact:true}).click()
+  await page.getByLabel('หมวดที่จะใช้').selectOption({label:'อาหารและเครื่องดื่ม'})
+  await page.getByLabel('ใส่รายละเอียดเดียวกันให้รายการที่เลือก').check()
+  await page.getByLabel('ใช้ทำอะไร / ได้เงินจากอะไร').fill('ข้าวเที่ยง')
+  await page.getByRole('button',{name:'จัดหมวด 1 รายการ',exact:true}).click()
+  await expect(page.getByText('จัดหมวดครบแล้ว', {exact:true})).toBeVisible()
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.map((t:{id:string,amount:number,account_id:string,date:string})=>({id:t.id,amount:t.amount,account_id:t.account_id,date:t.date})))
+  expect(after).toEqual(before)
+  await page.reload()
+  await page.getByRole('button',{name:'ลองใช้โหมดทดลอง'}).click()
+  await expect(page.getByText('จัดหมวดครบแล้ว',{exact:true})).toBeVisible()
+})
+test('username login accepts text identifiers while recovery still requires email',async({page})=>{
+  await page.goto('/')
+  await expect(page.getByLabel('ชื่อผู้ใช้หรืออีเมล')).toHaveAttribute('type','text')
+  await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill('fluk')
+  await page.getByRole('button',{name:'ลืมรหัสผ่าน?',exact:true}).click()
+  await expect(page.getByLabel('อีเมล',{exact:true})).toHaveAttribute('type','email')
+})

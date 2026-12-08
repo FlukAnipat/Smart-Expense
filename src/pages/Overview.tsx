@@ -9,6 +9,8 @@ import MonthPicker from '../components/MonthPicker'
 import CategoryIcon from '../components/CategoryIcon'
 import BalanceCard from '../components/BalanceCard'
 import { GoalsShortcut } from './Goals'
+import { pendingReview } from '../lib/review'
+import './Review.css'
 
 export function Stats({ rows, all = false }: { rows: Transaction[]; all?: boolean }) {
   const { data } = useStore()
@@ -51,6 +53,7 @@ export function Dashboard({ onAdd, onEdit, navigate, month, setMonth }: {
     <div className="page-heading"><div><p className="hello-label">สวัสดี{name === 'คุณ' ? 'ครับ' : `, ${name}`}</p><h1>ภาพรวมการเงิน</h1></div><MonthPicker month={month} setMonth={setMonth} /></div>
     <BalanceCard total={currentBalance} income={total(rows, 'income')} expense={total(rows, 'expense')}
       owner={demo ? 'DEMO / บัญชีทดลอง' : name} />
+    {pendingReview(data.transactions).length>0 && <button className="review-shortcut" onClick={()=>navigate('review')}><span><strong>รอจัดหมวด {pendingReview(data.transactions).length} รายการ</strong><small>ยอดบันทึกแล้ว · แตะเติมว่าใช้ทำอะไร</small></span><ArrowRight size={20}/></button>}
     <button className="overview-budget" onClick={() => navigate('budget')} aria-label="ดูงบประมาณประจำเดือน">
       <span className="section-title"><span>ใช้ไปเทียบงบ</span><ArrowRight size={17} /></span>
       <span className="overview-budget-total"><strong>{money(budgetSpent)}</strong><span>{limit ? `/ ${money(limit)}` : 'ยังไม่ได้ตั้งงบ'}</span></span>

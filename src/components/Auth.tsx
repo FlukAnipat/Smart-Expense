@@ -35,8 +35,17 @@ export default function Auth() {
     setBusy(true)
     try {
       if (mode === 'login') {
-        const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-        if (err) throw err
+        if(email.includes('@')) {
+          const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+          if (err) throw err
+        } else {
+          const response=await fetch('/api/username-login',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({username:email.trim(),password}),signal:AbortSignal.timeout(20000)})
+          const result=await response.json()
+          if(!response.ok || !result.ok) throw new Error(result.error??'เข้าสู่ระบบไม่สำเร็จ กรุณาใช้อีเมลก่อน')
+          const {error:err}=await supabase.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token})
+          if(err) throw err
+        }
       } else if (mode === 'signup') {
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: location.origin },
@@ -50,7 +59,7 @@ export default function Auth() {
       }
     } catch (e) {
       const msg = (e as Error).message
-      setError(msg.includes('Invalid login') ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : msg.includes('Email not confirmed') ? 'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ' : msg)
+      setError(msg.includes('Invalid login') ? 'ชื่อผู้ใช้ อีเมล หรือรหัสผ่านไม่ถูกต้อง' : msg.includes('Email not confirmed') ? 'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ' : msg.includes('JSON') ? 'ระบบล็อกอิน username ยังไม่พร้อม กรุณาใช้อีเมลก่อน' : msg)
     } finally { setBusy(false) }
   }
   return <div className="auth-page">
@@ -65,14 +74,15 @@ export default function Auth() {
     <section className="auth-card">
       <span className="eyebrow">SMART EXPENSE TRACKER</span>
       <h2>{mode === 'login' ? 'ยินดีต้อนรับกลับมา' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
-      <p className="muted">{mode === 'forgot' ? 'เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ทางอีเมล' : 'เป้าหมายการเงินที่ดี เริ่มได้จากวันนี้'}</p>
+      <p className="muted">{mode === 'forgot' ? 'เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ทางอีเมล' : mode==='login' ? 'พื้นที่การเงินส่วนตัว ใช้บัญชีเดิมได้เลย' : 'เป้าหมายการเงินที่ดี เริ่มได้จากวันนี้'}</p>
       {mode !== 'forgot' && <div className="segmented">
         <button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>เข้าสู่ระบบ</button>
         <button className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>สมัครสมาชิก</button>
       </div>}
       <form onSubmit={submit}>
         {mode === 'signup' && <label>ชื่อที่แสดง<input value={name} maxLength={80} required autoComplete="name" onChange={e => setName(e.target.value)} placeholder="เราจะเรียกคุณว่าอะไรดี" /></label>}
-        <label>อีเมล<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
+        <label>{mode==='login'?'ชื่อผู้ใช้หรืออีเมล':'อีเมล'}<input type={mode==='login'?'text':'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode==='login'?'username':'email'} value={email} onChange={e => setEmail(e.target.value)} placeholder={mode==='login'?'username หรือ you@example.com':'you@example.com'} /></label>
+        {mode==='login' && <p className="fine-print">ยังไม่มี username? เข้าด้วยอีเมลเดิม แล้วตั้งชื่อผู้ใช้ในหน้าตั้งค่า ระบบจำการเข้าสู่ระบบบนอุปกรณ์ส่วนตัวให้อยู่แล้ว</p>}
         {mode !== 'forgot' && <label>รหัสผ่าน<div className="password-input"><input type={show ? 'text' : 'password'} required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /><button type="button" className="icon-button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
         {(error || storeError) && <Notice tone="error">{error || storeError}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
