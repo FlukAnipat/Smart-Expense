@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
-import { parseKrungthaiNotification } from '../src/lib/krungthai'
+import { parseKrungthaiNotification } from '../src/lib/krungthai.js'
 
 // Structural types keep this endpoint independent of a Vercel-only runtime package.
 interface Request {
