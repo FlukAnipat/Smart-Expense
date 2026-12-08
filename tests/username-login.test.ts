@@ -25,6 +25,7 @@ describe('private username login',()=>{
     const result=await call({username:'Fluk',password:'correct-password'})
     expect(result).toEqual({code:200,json:{ok:true,access_token:'access',refresh_token:'refresh'}})
     expect(m.eq).toHaveBeenCalledWith('username','fluk')
+    expect(m.from).toHaveBeenCalledWith('profiles')
     expect(m.signIn).toHaveBeenCalledWith({email:'private@example.com',password:'correct-password'})
     expect(JSON.stringify(result)).not.toContain('private@example.com')
     expect(JSON.stringify(m.rpc.mock.calls)).not.toContain('192.0.2.1')

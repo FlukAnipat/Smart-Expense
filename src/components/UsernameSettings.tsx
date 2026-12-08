@@ -13,9 +13,9 @@ export default function UsernameSettings() {
   useEffect(()=>{
     if(demo || !id || !supabase) return
     let alive=true
-    void supabase.from('login_usernames').select('username').eq('user_id',id).maybeSingle().then(({data,error:e})=>{
+    void supabase.from('profiles').select('username').eq('user_id',id).maybeSingle().then(({data,error:e})=>{
       if(!alive) return
-      if(e) setError('ต้องรัน migration 005_personal_workflow ก่อนตั้ง username')
+      if(e) setError('ต้องรัน migrations 005_personal_workflow และ 006_profile_username ก่อนตั้ง username')
       else setUsername(data?.username??'')
     })
     return ()=>{alive=false}

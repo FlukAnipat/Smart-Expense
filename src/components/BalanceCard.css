@@ -1,74 +1,98 @@
-/* Fixed object palette: deliberately independent of app theme/accent.
-   Do not apply opacity/filter/overflow:hidden on 3D parents: Safari flattens depth. */
-.balance-card-widget { margin: 8px 0 20px; }
+/* The wallet's physical-object palette stays independent of app theme/accent.
+   Keep overflow/filter/opacity off 3D parents to preserve depth in Safari. */
+.balance-card-widget { margin: 8px 0 24px; min-width: 0; }
+.card-deck-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.card-deck-eyebrow { display: block; font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 2px; margin-bottom: 8px; }
+.card-deck-heading h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--text); font-size: 15px; font-weight: 600; }
+.card-deck-heading h2 small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.card-manage-button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 12px; border-radius: 12px; font-size: 11px; flex-shrink: 0; }
+.balance-card-deck { position: relative; padding: 0 5px; }
+.card-stack-peeks { position: relative; height: 49px; margin: 0 12px; }
+.card-stack-peeks.peek-count-2 { height: 98px; }
+.overview-palette { --card-start: #214e45; --card-end: #0e302d; --card-edge: #8db8a1; }
+.debit-palette-0 { --card-start: #294b67; --card-end: #101f38; --card-edge: #9eb7d0; }
+.debit-palette-1 { --card-start: #675143; --card-end: #302a34; --card-edge: #d2bca1; }
+.debit-palette-2 { --card-start: #4c4769; --card-end: #272538; --card-edge: #bbb0d4; }
+.card-stack-peek { position: absolute; top: 0; left: 10px; right: 10px; width: calc(100% - 20px); height: 95px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 20px; border-radius: 20px 20px 12px 12px; background: linear-gradient(110deg,var(--card-start),var(--card-end)); border: 1px solid color-mix(in srgb,var(--card-edge) 45%,transparent); color: #eeeae1; box-shadow: 0 -2px 12px #071b1612,inset 0 1px 0 #ffffff26; text-align: left; transition: filter 160ms; }
+.card-stack-peek.peek-position-1 { top: 49px; left: 0; right: 0; width: 100%; }
+.card-stack-peek:hover { filter: brightness(1.16); }
+.card-stack-peek:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; z-index: 5; }
+.peek-identity { display: flex; gap: 9px; align-items: center; min-width: 0; }
+.peek-identity strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; }
+.peek-dot { height: 6px; width: 6px; border-radius: 50%; background: var(--card-edge); flex-shrink: 0; margin-top: 4px; }
+.peek-caption { display: flex; gap: 5px; align-items: center; font-size: 9px; letter-spacing: 1px; color: #d4dce4; white-space: nowrap; padding-top: 2px; }
 .balance-3d-scene.overview-balance {
   --pointer-x: 50%; --pointer-y: 50%; --rotate-x: 0deg; --rotate-y: 0deg;
-  display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none;
+  position: relative; z-index: 3; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none;
   color: #f6f2e9; perspective: 1100px; touch-action: pan-y; isolation: isolate;
 }
 .balance-card-float, .balance-card-tilt, .balance-card-rotator { transform-style: preserve-3d; width: 100%; }
 .balance-card-float { animation: balance-idle 8s ease-in-out infinite; }
 .balance-card-tilt { transform: rotateX(var(--rotate-x)) rotateY(var(--rotate-y)); transition: transform 180ms ease-out; }
-.balance-card-rotator { position: relative; height: clamp(300px,42vw,340px); transition: transform 500ms cubic-bezier(.2,.65,.25,1); }
+.balance-card-rotator { position: relative; height: clamp(326px,42vw,356px); }
 .balance-card-face {
-  position: absolute; inset: 0; border-radius: 20px; padding: 24px 28px 12px;
-  background: #183d38; color: #f6f2e9; border: 1px solid #6a948463;
-  box-shadow: 0 20px 36px -22px #061e1bb3, inset 0 1px 0 #ffffff28;
+  position: absolute; inset: 0; border-radius: 24px; padding: 25px 30px 22px;
+  background: var(--card-end,#153630); color: #f6f2e9; border: 1px solid color-mix(in srgb,var(--card-edge) 50%,transparent);
+  box-shadow: 0 26px 45px -22px #061e1b80,0 8px 18px -12px #061e1b66,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #00000026;
   transform-style: preserve-3d; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   display: flex; flex-direction: column;
 }
-.balance-card-front { transform: rotateY(0deg) translateZ(1px); background: linear-gradient(120deg,#1e4943,#153630 68%,#22473e); }
-.card-decoration { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; pointer-events: none; transform: translateZ(0); }
-.card-decoration i { position: absolute; width: 340px; height: 340px; border: 1px solid #bfd7bb20; border-radius: 50%; right: -100px; top: -160px; }
-.card-decoration i:last-child { width: 460px; height: 460px; right: -160px; top: -220px; border-width: 28px; border-color: #d8dfb808; }
-.card-reflection { position: absolute; inset: 0; border-radius: 20px; pointer-events: none; background: radial-gradient(circle at var(--pointer-x) var(--pointer-y),#f5e8c433 0%,#e3eadc0c 28%,transparent 62%); transform: translateZ(2px); }
+.balance-card-front { transform: rotateY(0deg) translateZ(1px); background: radial-gradient(ellipse at 3% 0%,#ffffff0e,transparent 50%),linear-gradient(115deg,var(--card-start),var(--card-end) 75%); }
+.card-decoration { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; transform: translateZ(0); }
+.card-decoration::before { content: ""; position: absolute; width: 160%; height: 100%; left: 24%; top: -5%; transform: rotate(-48deg); border: 1px solid #e6dcc221; background: linear-gradient(100deg,transparent,#ffffff04 48%,#ffffff0a 50%,transparent 51%); }
+.card-decoration i { position: absolute; width: 370px; height: 370px; border: 1px solid #bfd7bb20; border-radius: 50%; right: -150px; top: -210px; }
+.card-decoration i:last-child { width: 490px; height: 490px; right: -210px; top: -270px; border-width: 24px; border-color: #d8dfb807; }
+.card-reflection { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--pointer-x) var(--pointer-y),#f5e8c42e 0%,#e3eadc09 28%,transparent 62%); transform: translateZ(2px); }
 .card-depth-low { transform: translateZ(12px); }.card-depth-mid { transform: translateZ(24px); }.card-depth-high { transform: translateZ(42px); }
-.card-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.card-wordmark { font-size: 18px; font-weight: 600; letter-spacing: -.8px; color: #fff9e9; }.card-wordmark>span { font-weight: 400; color: #d1dcca; }
-.card-edition { color: #d3d9c4; font-size: 9px; letter-spacing: 1.8px; }
-.card-chip-row { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
-.card-chip { width: 40px; height: 30px; display: block; border-radius: 7px; background: linear-gradient(135deg,#e3d3a0,#b7a875); border: 1px solid #efdfb0; position: relative; overflow: hidden; box-shadow: inset 0 1px 3px #ffffff66; }
+.card-brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card-wordmark { font-size: 21px; font-weight: 600; letter-spacing: -.8px; color: #fff9e9; }.card-wordmark>span { font-weight: 400; color: #d1dcca; }
+.card-wordmark small { display: block; font-size: 6px; font-weight: 400; letter-spacing: 2px; color: #c5d4ca; margin-top: 4px; }
+.card-type-pill { display: flex; align-items: center; gap: 9px; border: 1px solid #e4dfc731; border-radius: 6px; padding: 7px 9px; color: #e7e4d2; font-size: 8px; letter-spacing: 2px; }
+.card-status-dot { display: block; width: 4px; height: 4px; border-radius: 50%; background: #c5d6b6; box-shadow: 0 0 9px #d5dfaa66; }
+.card-chip-row { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+.card-chip { width: 38px; height: 29px; display: block; border-radius: 6px; background: linear-gradient(135deg,#eee0af,#c0ac78 60%,#e0cb95); border: 1px solid #efdfb0; position: relative; overflow: hidden; box-shadow: inset 0 1px 3px #ffffff66; }
 .card-chip::before,.card-chip::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: #665f4266; top: 9px; }.card-chip::after { top: 19px; }
-.card-chip i { position: absolute; width: 1px; height: 100%; background: #665f4266; left: 12px; }.card-chip i:nth-child(2) { left: 26px; }.card-chip i:last-child { width: 14px; height: 12px; left: 12px; top: 8px; border: 1px solid #817348; border-radius: 3px; background: #cebc86; }
+.card-chip i { position: absolute; width: 1px; height: 100%; background: #665f4266; left: 12px; }.card-chip i:nth-child(2) { left: 25px; }.card-chip i:last-child { width: 13px; height: 12px; left: 12px; top: 8px; border: 1px solid #817348; border-radius: 3px; background: #cebc86; }
 .card-contactless { color: #e2d4a9; transform: rotate(90deg); }
-.card-private-label { color: #d2dcca; margin-left: auto; font-size: 8px; letter-spacing: 1.7px; }
-.card-balance-block { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
-.card-balance-label { font-size: 12px; color: #d6e0d2; }
-.card-balance-value { font-size: clamp(28px,4.5vw,38px); letter-spacing: -1px; line-height: 1.35; color: #fff9e9; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-shadow: 0 2px 8px #071e1873; }
-.card-balance-date { font-size: 10px; color: #d0dbc9; }
-.card-month-totals { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 0; }
-.card-month-totals>span { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #e4e9dc; }.card-month-totals b { margin-left: 4px; font-size: 12px; }
+.card-private-label { color: #d2dcca; margin-left: auto; font-size: 7px; letter-spacing: 1.5px; }
+.card-balance-block { margin-top: 19px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card-balance-label { font-size: 12px; color: #d6e0d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-balance-value { font-size: clamp(30px,4.8vw,43px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.25; color: #fff9e9; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-shadow: 0 2px 8px #071e1850; }
+.card-balance-date { font-size: 9px; color: #c3d2c7; margin-top: 3px; }
+.card-month-totals { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 17px 0 12px; }
+.card-month-totals>span { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #e4e9dc; }.card-month-totals b { margin-left: 4px; font-size: 11px; font-weight: 500; }
 .card-month-totals>span:first-child>svg { color: #a3e0b3; }.card-month-totals>span:last-child>svg { color: #f1b8cd; }
-.card-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
-.card-owner { color: #d6dfcd; text-transform: uppercase; letter-spacing: 1.5px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52%; }
-.balance-card-face button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 0; background: none; border: 0; color: #fff6db; font-size: 11px; border-radius: 8px; }
-.balance-card-face button:focus-visible { outline: 2px solid #f5dc9d; outline-offset: 3px; }
-.card-magnetic-stripe { height: 36px; min-height: 36px; background: #0b1716; margin: 0 -24px 16px; box-shadow: inset 0 1px 0 #ffffff0d; }
-.card-back-title { display: flex; justify-content: space-between; font-size: 12px; color: #e5ebdc; gap: 12px; margin-bottom: 8px; }.card-back-title>span:last-child { color: #c2d2c3; font-size: 10px; }
-.card-account-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 8px; scrollbar-width: thin; scrollbar-color: #66897d #193b35; }
-.card-account-list:focus-visible { outline: 2px solid #f5dc9d; outline-offset: 2px; }
-.card-account-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; min-height: 44px; border-bottom: 1px solid #d0e1d41c; color: #f4f2e3; font-size: 12px; }
-.card-account-row>svg { flex-shrink: 0; color: #c9d9bc; }.card-account-row>span { flex: 1; min-width: 0; overflow-wrap: anywhere; }.card-account-row small { display: block; color: #c6d4c3; font-size: 9px; margin-top: 2px; }.card-account-row strong { font-size: 13px; white-space: nowrap; }.card-account-list>p { color: #d8e3d3; font-size: 12px; line-height: 1.8; padding: 8px 0; }
-.card-back-total { border-top: 1px solid #c9ddc74d; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; margin-top: 8px; font-size: 11px; color: #d4decb; }.card-back-total strong { color: #fff9e9; font-size: 16px; }
-.balance-card-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.card-footer-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 11px; border-top: 1px solid #d5e4d51a; }
+.card-owner { color: #e0e5d7; text-transform: uppercase; letter-spacing: 1.4px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 58%; }
+.card-owner small { display: block; font-size: 6px; letter-spacing: 2px; color: #b5c7bc; margin-bottom: 5px; }
+.card-account-mark { text-align: right; flex-shrink: 0; }.card-account-mark small { display: block; font-size: 8px; color: #d3dccf; margin-bottom: 4px; }.card-account-mark>span { font-size: 7px; letter-spacing: 1.8px; color: #b9cabb; }
+.card-deck-selector { display: flex; gap: 7px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding: 12px 3px 5px; margin-top: 4px; scrollbar-width: thin; }
+.card-deck-selector button { display: flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 40px; max-width: 230px; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.card-deck-selector button[aria-pressed="true"] { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 8px #00000006; }
+.selector-dot { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--card-start); flex-shrink: 0; }
+.card-empty-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); background: none; font-size: 12px; }
+.balance-card-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .balance-card-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px; border: 0; background: transparent; color: var(--muted); font-size: 11px; border-radius: 10px; }.balance-card-tools .balance-privacy-button { color: var(--text-secondary); font-size: 12px; }.balance-privacy-button[aria-pressed="true"] { background: var(--surface-muted); }
 .card-storage-warning { font-size: 11px; color: var(--muted); line-height: 1.8; }
-.balance-3d-scene[data-active="true"] .balance-card-float,.balance-3d-scene:focus-within .balance-card-float,.balance-3d-scene[data-flipped="true"] .balance-card-float,.motion-quiet .balance-card-float,.balance-3d-scene[data-visible="false"] .balance-card-float,.balance-3d-scene[data-paused="true"] .balance-card-float { animation: none; }
-@keyframes balance-idle { 0%,45%,100% { transform: rotateX(0deg) rotateY(0deg); } 12% { transform: rotateX(1deg) rotateY(-1.5deg); } 28% { transform: rotateX(-1deg) rotateY(1.5deg); } }
+.balance-3d-scene[data-active="true"] .balance-card-float,.balance-3d-scene:focus-within .balance-card-float,.motion-quiet .balance-card-float,.balance-3d-scene[data-visible="false"] .balance-card-float,.balance-3d-scene[data-paused="true"] .balance-card-float { animation: none; }
+@keyframes balance-idle { 0%,45%,100% { transform: rotateX(0deg) rotateY(0deg); } 12% { transform: rotateX(.7deg) rotateY(-1deg); } 28% { transform: rotateX(-.7deg) rotateY(1deg); } }
 @media (max-width:760px) {
   .balance-card-widget { margin-top: 12px; margin-bottom: 16px; }
-  .balance-card-face { padding: 20px 20px 8px; border-radius: 16px; }.card-decoration,.card-reflection { border-radius: 16px; }
-  .balance-card-rotator { height: 304px; }.card-balance-value { font-size: clamp(28px,8vw,36px); }.card-wordmark { font-size: 17px; }.card-chip-row { margin-top: 16px; }.card-private-label { letter-spacing: .8px; font-size: 7px; }
-  .card-month-totals { gap: 8px 12px; margin-top: 12px; }.card-month-totals>span { font-size: 10px; }.card-month-totals b { font-size: 11px; }
-  .balance-card-back { padding-top: 16px; }.card-magnetic-stripe { margin-left: -20px; margin-right: -20px; margin-bottom: 12px; }
-  .card-account-row { font-size: 11px; }.card-account-row strong { font-size: 12px; }.card-edition { font-size: 8px; letter-spacing: 1px; }
+  .card-deck-heading { margin-bottom: 16px; }.card-deck-heading h2 { font-size: 13px; }.card-deck-heading h2 small { display: none; }
+  .card-deck-eyebrow { font-size: 7px; letter-spacing: 1.5px; }.card-manage-button { padding: 8px; font-size: 10px; }
+  .balance-card-face { padding: 22px 22px 18px; border-radius: 20px; }
+  .balance-card-rotator { height: 326px; }.card-balance-value { font-size: clamp(27px,8.5vw,38px); }.card-wordmark { font-size: 19px; }.card-chip-row { margin-top: 20px; }.card-private-label { letter-spacing: .8px; font-size: 6px; }
+  .card-month-totals { gap: 8px 12px; margin-top: 15px; }.card-month-totals>span { font-size: 9px; }.card-month-totals b { font-size: 10px; }
+  .card-stack-peek { padding: 14px 14px; border-radius: 17px 17px 10px 10px; }.peek-identity strong { font-size: 11px; }.peek-caption { font-size: 8px; letter-spacing: .5px; }
 }
 @media (max-width:370px) {
-  .balance-card-face { padding-left: 16px; padding-right: 16px; }.card-edition { display: none; }.card-private-label { font-size: 6px; }.card-month-totals { gap: 4px 8px; }.card-month-totals>span { font-size: 9px; }.card-month-totals b { font-size: 10px; }.card-magnetic-stripe { margin-left: -16px; margin-right: -16px; }.card-owner { max-width: 40%; }.balance-card-tools { gap: 4px; }.balance-card-tools button { font-size: 10px; padding: 4px; }
+  .balance-card-face { padding-left: 17px; padding-right: 17px; }.card-type-pill { padding: 6px; font-size: 7px; letter-spacing: 1px; }
+  .card-private-label { display: none; }.card-month-totals { gap: 5px 8px; }.card-month-totals b { font-size: 9px; }.card-owner { max-width: 52%; }.balance-card-tools { gap: 4px; }.balance-card-tools button { font-size: 10px; padding: 4px; }
+  .peek-caption>span { display: none; }.card-deck-heading h2 { gap: 5px; font-size: 12px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .balance-card-float { animation: none!important; transform: none!important; }
   .balance-card-tilt { transform: none!important; transition: none!important; }
-  .balance-card-rotator { transition: none!important; }
+  .card-stack-peek { transition: none!important; }
   .card-reflection { background-position: center; }
 }

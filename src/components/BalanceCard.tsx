@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, Wifi } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, Wifi, Plus, Layers3 } from 'lucide-react'
 import { money } from '../lib/finance'
+import type { DebitCardView } from '../lib/wallet-cards'
 import './BalanceCard.css'
 
 interface Props {
@@ -9,16 +10,25 @@ interface Props {
   income: number
   expense: number
   owner: string
+  cards?: DebitCardView[]
+  onManage?: () => void
 }
 const PRIVACY_KEY = 'smart-expense-hide-balance-v1'
 function readHidden() {
   try { return localStorage.getItem(PRIVACY_KEY) === 'true' } catch { return false }
 }
 
-export default function BalanceCard({ total, income, expense, owner }: Props) {
+export default function BalanceCard({ total, income, expense, owner, cards = [], onManage }: Props) {
   const [hidden, setHidden] = useState(readHidden)
   const [quiet, setQuiet] = useState(false)
   const [storageError, setStorageError] = useState('')
+  const [selectedId, setSelectedId] = useState('overview')
+  const selected = cards.find(card => card.id === selectedId)
+  const activeId = selected?.id ?? 'overview'
+  const palette = selected ? `debit-palette-${cards.indexOf(selected) % 3}` : 'overview-palette'
+  const overview = { id: 'overview', name: 'ภาพรวมทุกบัญชี', lastFour: '', balance: total, income, expense }
+  const options = [overview, ...cards]
+  const behind = options.filter(card => card.id !== activeId).slice(0, 2)
   const scene = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
   const pending = useRef({ x: 50, y: 50, rx: 0, ry: 0 })
@@ -78,23 +88,40 @@ export default function BalanceCard({ total, income, expense, owner }: Props) {
     try { localStorage.setItem(PRIVACY_KEY, String(next)) }
     catch { setStorageError('จำการซ่อนยอดไม่ได้ในเบราว์เซอร์นี้ จะใช้เฉพาะครั้งนี้') }
   }
+  function choose(id: string) {
+    reset()
+    setSelectedId(id)
+  }
   return <section className="balance-card-widget" aria-label="บัตรยอดคงเหลือ">
+    <div className="card-deck-heading"><div><span className="card-deck-eyebrow">YOUR PERSONAL WALLET</span><h2><Layers3 size={17} /> บัตรและบัญชีของฉัน <small>{cards.length} บัญชีธนาคาร</small></h2></div>{onManage && <button type="button" className="card-manage-button" onClick={onManage}><Plus size={16} /><span>เพิ่ม / จัดการบัตร</span></button>}</div>
+    <div className={`balance-card-deck ${behind.length ? 'has-stacked-cards' : ''}`}>
+      {behind.length > 0 && <div className={`card-stack-peeks peek-count-${behind.length}`}>
+        {behind.map((card, index) => <button key={card.id} type="button"
+          className={`card-stack-peek peek-position-${index} ${card.id === 'overview' ? 'overview-palette' : `debit-palette-${cards.findIndex(c => c.id === card.id) % 3}`}`}
+          aria-label={`เปิดบัตร ${card.name}`} onClick={() => choose(card.id)}>
+          <span className="peek-identity"><span className="peek-dot" /><strong>{card.name}</strong></span>
+          <span className="peek-caption">{card.id === 'overview' ? 'TOTAL' : 'DEBIT'}{card.lastFour && <span> · •• {card.lastFour}</span>}<ArrowUpRight size={15} /></span>
+        </button>)}
+      </div>}
     <div className={`balance-3d-scene overview-balance ${quiet ? 'motion-quiet' : ''}`} ref={scene}
       data-active="false" data-visible="true"
       onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}
       onPointerUp={e => { if (e.pointerType !== 'mouse') reset() }}>
       <div className="balance-card-float"><div className="balance-card-tilt"><div className="balance-card-rotator">
-        <div className="balance-card-face balance-card-front">
+        <div className={`balance-card-face balance-card-front ${palette}`} data-account={activeId}>
           <div className="card-decoration" aria-hidden="true"><i /><i /></div>
           <div className="card-reflection" aria-hidden="true" />
-          <div className="card-brand-row card-depth-low"><span className="card-wordmark">smart<span>expense</span></span><span className="card-edition">PERSONAL / 01</span></div>
-          <div className="card-chip-row card-depth-mid"><span className="card-chip" aria-hidden="true"><i /><i /><i /></span><Wifi size={24} className="card-contactless" aria-hidden="true" /><span className="card-private-label">YOUR MONEY. YOUR SPACE.</span></div>
-          <div className="card-balance-block card-depth-high"><span className="card-balance-label">ยอดคงเหลือทั้งหมด</span><strong className="card-balance-value">{display(total)}</strong><span className="card-balance-date">รวมทุกบัญชี · รายการถึงวันนี้</span></div>
-          <div className="card-month-totals card-depth-mid"><span><ArrowDownLeft size={16} aria-hidden="true" /><span>รายรับ</span><b>{hidden ? '••••' : `+${money(income)}`}</b></span><span><ArrowUpRight size={16} aria-hidden="true" /><span>รายจ่าย</span><b>{hidden ? '••••' : `−${money(expense)}`}</b></span></div>
-          <div className="card-footer-row card-depth-low"><span className="card-owner">{owner}</span><span className="card-edition">SMART / EVERYDAY</span></div>
+          <div className="card-brand-row card-depth-low"><span className="card-wordmark">smart<span>expense</span><small>MADE FOR YOUR EVERYDAY</small></span><span className="card-type-pill">{selected ? 'DEBIT' : 'OVERVIEW'}<span className="card-status-dot" /></span></div>
+          <div className="card-chip-row card-depth-mid"><span className="card-chip" aria-hidden="true"><i /><i /><i /></span><Wifi size={24} className="card-contactless" aria-hidden="true" /><span className="card-private-label">{selected ? 'MY EVERYDAY ACCOUNT' : 'YOUR MONEY. YOUR SPACE.'}</span></div>
+          <div className="card-balance-block card-depth-high"><span className="card-balance-label">{selected ? selected.name : 'ยอดคงเหลือทั้งหมด'}</span><strong className="card-balance-value">{display(selected?.balance ?? total)}</strong><span className="card-balance-date">{selected ? 'ยอดบัญชีที่ผูกบัตรเดบิต · รายการถึงวันนี้' : 'รวมทุกบัญชี · รายการถึงวันนี้'}</span></div>
+          <div className="card-month-totals card-depth-mid"><span><ArrowDownLeft size={16} aria-hidden="true" /><span>รายรับ</span><b>{hidden ? '••••' : `+${money(selected?.income ?? income)}`}</b></span><span><ArrowUpRight size={16} aria-hidden="true" /><span>รายจ่าย</span><b>{hidden ? '••••' : `−${money(selected?.expense ?? expense)}`}</b></span></div>
+          <div className="card-footer-row card-depth-low"><span className="card-owner"><small>ACCOUNT HOLDER</small>{owner}</span><span className="card-account-mark">{selected ? <><small>บัญชี{selected.lastFour ? ` •• ${selected.lastFour}` : 'ธนาคาร'}</small><span>DEBIT / DAILY</span></> : <><small>PERSONAL FINANCE</small><span>SMART / EVERYDAY</span></>}</span></div>
         </div>
       </div></div></div>
     </div>
+    </div>
+    {cards.length > 0 && <div className="card-deck-selector" role="group" aria-label="เลือกบัตรที่แสดง">{options.map(card => <button key={card.id} type="button" aria-pressed={activeId === card.id} onClick={() => choose(card.id)}><span className={`selector-dot ${card.id === 'overview' ? 'overview-palette' : `debit-palette-${cards.findIndex(c => c.id === card.id) % 3}`}`} />{card.name}</button>)}</div>}
+    {!cards.length && onManage && <button className="card-empty-add" type="button" onClick={onManage}><Plus size={18} /><span>เพิ่มบัญชีธนาคารเพื่อแสดงบัตรเดบิตด้านหลัง</span></button>}
     <div className="balance-card-tools">
       <button type="button" className="balance-privacy-button" aria-label={hidden ? 'แสดงยอดเงินบนบัตร' : 'ซ่อนยอดเงินบนบัตร'} aria-pressed={hidden} onClick={toggleHidden}>{hidden ? <EyeOff size={18} /> : <Eye size={18} />}<span>{hidden ? 'ยอดเงินถูกซ่อน' : 'ซ่อนยอดเงิน'}</span></button>
       <button type="button" className="card-motion-button" aria-pressed={quiet} onClick={() => { reset(); setQuiet(!quiet) }}>{quiet ? 'เปิดการเอียงอัตโนมัติ' : 'หยุดการเอียงอัตโนมัติ'}</button>

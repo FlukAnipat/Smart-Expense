@@ -28,6 +28,39 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
+  it('moves usernames into profiles, preserves old API reads, and protects the compatibility view', async () => {
+    await db.exec(`begin;
+      insert into auth.users(id) values('72000000-0000-4000-8000-000000000001'),('72000000-0000-4000-8000-000000000002');
+      insert into public.login_usernames(user_id,username) values('72000000-0000-4000-8000-000000000001','keep.alias');`)
+    try {
+      const migration = readFileSync('supabase/migrations/202612080006_profile_username.sql', 'utf8')
+        .replace(/^begin;\r?$/m, '').replace(/^commit;\r?$/m, '')
+      await db.exec(migration)
+      await db.exec(migration)
+      const profile = await db.query<{username:string}>(`select username from public.profiles where user_id='72000000-0000-4000-8000-000000000001'`)
+      expect(profile.rows[0].username).toBe('keep.alias')
+      await db.exec(`set local role authenticated;
+        select set_config('request.jwt.claim.sub','72000000-0000-4000-8000-000000000001',true);
+        select public.set_login_username('New.Name');`)
+      const legacy = await db.query<{username:string}>(`select username from public.login_usernames`)
+      expect(legacy.rows).toEqual([{username:'new.name'}])
+      await db.exec(`select set_config('request.jwt.claim.sub','72000000-0000-4000-8000-000000000002',true);`)
+      expect((await db.query('select * from public.login_usernames')).rows).toHaveLength(0)
+      await db.exec(`do $$ begin
+        begin
+          perform public.set_login_username('NEW.NAME');
+          raise exception 'FAIL: duplicate username accepted';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+      end $$;
+      set local role anon;
+      do $$ begin
+        begin
+          perform * from public.login_usernames;
+          raise exception 'FAIL: anonymous alias reads';
+        exception when insufficient_privilege then null; end;
+      end $$;`)
+    } finally { await db.exec('rollback;') }
+  })
   it('reruns personal workflow migration without resetting reviews, money or usernames', async () => {
     await db.exec(`begin;
       insert into auth.users(id) values('71000000-0000-4000-8000-000000000001');

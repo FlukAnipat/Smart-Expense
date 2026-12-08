@@ -33,7 +33,7 @@ export default async function handler(req:Request,res:Response) {
     const limit=await admin.rpc('consume_username_login',{p_key_hash:keyHash})
     if(limit.error) return res.status(503).json({ok:false,error:'ระบบล็อกอินยังไม่พร้อม กรุณาใช้อีเมลก่อน'})
     if(limit.data!==true) { res.setHeader('Retry-After','900'); return res.status(429).json({ok:false,error:'ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 15 นาที หรือใช้อีเมล'}) }
-    const alias=await admin.from('login_usernames').select('user_id').eq('username',username.trim().toLowerCase()).maybeSingle()
+    const alias=await admin.from('profiles').select('user_id').eq('username',username.trim().toLowerCase()).maybeSingle()
     if(alias.error) return res.status(503).json({ok:false,error:'ระบบล็อกอินยังไม่พร้อม กรุณาใช้อีเมลก่อน'})
     if(!alias.data) return res.status(401).json(invalid)
     const owner=await admin.auth.admin.getUserById(alias.data.user_id)

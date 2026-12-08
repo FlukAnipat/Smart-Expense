@@ -43,6 +43,7 @@ export function Wallets() {
   return <>
     <div className="page-heading"><div><span className="eyebrow">A HOME FOR YOUR MONEY</span><h1>บัญชีเงินของฉัน</h1><p>แยกบัญชีเงินสดและธนาคาร เพื่อเห็นยอดคงเหลือชัดเจน</p></div><button className="button primary" onClick={() => open()}><Plus size={18} /> เพิ่มบัญชี</button></div>
     <Notice>ยอดคงเหลือคำนวณจากยอดตั้งต้น + รายรับ − รายจ่าย ถึงวันนี้ ไม่ได้ดึงยอดจากธนาคารอัตโนมัติ ขณะนี้ยังไม่รองรับรายการโอนระหว่างบัญชี</Notice>
+    <p className="fine-print">บัญชีชนิด “บัญชีธนาคาร” จะแสดงเป็นการ์ดเดบิตซ้อนกันบนหน้าภาพรวมด้วย หากบัตรผูกบัญชีที่มีอยู่แล้ว ไม่ต้องเพิ่มบัญชีซ้ำ สำหรับบัญชีค่าเดินทางแยก ให้เพิ่มบัญชีใหม่และตั้งชื่อตามที่ใช้จริง</p>
     <div className="wallet-grid">{data.accounts.map(a => {
       const accountKind = a.kind ?? (a.name === 'เงินสด' ? 'cash' : 'bank')
       const current = balance(a, data.transactions.filter(t => t.date <= today()))
