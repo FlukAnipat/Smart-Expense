@@ -1,0 +1,12 @@
+.shortcut-settings form { max-width: 720px; }
+.shortcut-settings>.notice { margin-top: 16px; }
+.shortcut-token-panel { margin-top: 24px; padding: 16px; border: 1px solid var(--accent); border-radius: 16px; background: var(--surface-muted); }
+.shortcut-token-panel label { margin-top: 16px; }
+.shortcut-token-panel textarea { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.shortcut-token-panel .install-steps { margin-top: 16px; line-height: 2; }
+.shortcut-device-list { margin-top: 24px; }
+.shortcut-device-list h3 { font-size: 14px; margin-bottom: 12px; }
+.shortcut-device { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.shortcut-device>div { min-width: 0; }.shortcut-device strong { font-size: 13px; overflow-wrap: anywhere; }
+.shortcut-device small { display: block; color: var(--muted); font-size: 11px; margin-top: 8px; line-height: 1.8; }
+@media (max-width:760px) { .shortcut-device { flex-direction: column; align-items: stretch; }.shortcut-device .button { align-self: flex-end; }.shortcut-token-panel { padding: 12px; }.shortcut-settings .panel-heading { align-items: flex-start; }.shortcut-settings .panel-heading>div { flex: 1; min-width: 0; } }

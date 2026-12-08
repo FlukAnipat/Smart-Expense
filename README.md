@@ -1,5 +1,7 @@
 # Smart Expense Tracker
 
+**Deploy บน Vercel + Supabase:** ดูขั้นตอนใน [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) เตรียม `vercel.json` และ `.vercelignore` แล้ว ไม่ต้องใช้ Cloudflare หากเลือก Vercel
+
 เว็บบันทึกรายรับ–รายจ่ายภาษาไทย สำหรับการใช้งานส่วนตัวบน iPhone และ Desktop
 
 **React + TypeScript · Vite · Tailwind CSS 4 · Recharts · Supabase/PostgreSQL · PWA · Cloudflare Pages**
@@ -368,3 +370,7 @@ public/                       PWA icons + Cloudflare headers/SPA redirects
 - Demo เดิมเพิ่ม collection ว่าง `savings_goals` ให้อัตโนมัติโดยไม่ลบข้อมูลเก่า รวมในการสำรอง JSON ด้วย
 - Cloud ใช้ตาราง `savings_goals` มี user_id/RLS ทุก operation และ Realtime ต้องรัน **migration 003** ก่อนใช้เวอร์ชันนี้ ไม่ต้องรัน 001/002 ซ้ำ
 - การอัปเดตยอดเป็นการตั้งยอดรวมล่าสุด ไม่ใช่การบวกยอดแบบสะสม หากแก้เป้าหมายเดียวกันหลายอุปกรณ์พร้อมกัน ค่าบันทึกล่าสุดจะชนะ
+# iPhone Shortcuts automation
+
+การรับแจ้งเตือนกรุงไทยผ่าน Shortcut และจุดรับข้อมูล Vercel อยู่ใน [SHORTCUT-SETUP.md](SHORTCUT-SETUP.md)
+ต้องรัน migration 004 และ deploy API ก่อนใช้งานจริง ยังต้องทดสอบบนเครื่องเมื่อหน้าจอล็อก ไม่ใช่การเชื่อม API ธนาคารโดยตรง

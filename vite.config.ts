@@ -29,7 +29,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
-        navigateFallbackDenylist: [/^\/auth/],
+        navigateFallbackDenylist: [/^\/auth/, /^\/api(?:\/|$)/],
         // Financial API responses are deliberately never cached by the service worker.
         runtimeCaching: [],
       },

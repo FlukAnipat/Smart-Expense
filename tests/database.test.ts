@@ -23,6 +23,7 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(sql.slice(0, sql.indexOf('-- Publish only user-owned tables.')) + '\ncommit;')
     await db.exec(readFileSync('supabase/migrations/202612080002_account_appearance.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/202612080003_savings_goals.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/202612080004_shortcut_automation.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
   it('passes adversarial RLS, FK, atomic import and duplicate checks', async () => {
@@ -53,6 +54,79 @@ describe('PostgreSQL schema and tenant isolation', () => {
     try {
       await expect(db.query('select * from public.transactions')).rejects.toMatchObject({ code: '42501' })
     } finally { await db.exec('rollback;') }
+  })
+  it('scopes Shortcut tokens to one account, deduplicates atomically, dry-runs and revokes', async () => {
+    await db.exec(`begin;
+      insert into auth.users(id) values ('60000000-0000-4000-8000-000000000001'),('60000000-0000-4000-8000-000000000002');
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+      do $$
+      declare a uuid; e uuid; i uuid; d uuid;
+      begin
+        select id into a from public.accounts where name='บัญชีธนาคาร';
+        select id into e from public.categories where type='expense' limit 1;
+        select id into i from public.categories where type='income' limit 1;
+        d := public.register_shortcut_device('test',repeat('a',64),a,'1234',e,i,1000);
+        begin
+          perform token_hash from public.shortcut_devices;
+          raise exception 'FAIL: token hashes exposed';
+        exception when insufficient_privilege then null; end;
+        begin
+          insert into public.shortcut_devices(user_id,name,token_hash,account_id,last_four,expense_category_id,income_category_id)
+            values(auth.uid(),'bypass',repeat('b',64),a,'1234',e,i);
+          raise exception 'FAIL: direct token insertion allowed';
+        exception when insufficient_privilege then null; end;
+      end $$;
+      set local role anon;
+      do $$
+      declare ev jsonb; status text;
+      begin
+        ev := jsonb_build_object('type','expense','amount',10,'date',(now() at time zone 'Asia/Bangkok')::date,'time','16:38','last_four','1234');
+        begin
+          perform public.receive_shortcut_notification(repeat('z',64),ev,false);
+          raise exception 'FAIL: invalid token accepted';
+        exception when invalid_authorization_specification then null; end;
+        status := public.receive_shortcut_notification(repeat('a',64),ev,true);
+        if status <> 'validated' then raise exception 'FAIL: dry run'; end if;
+        status := public.receive_shortcut_notification(repeat('a',64),ev,false);
+        if status <> 'saved' then raise exception 'FAIL: save'; end if;
+        status := public.receive_shortcut_notification(repeat('a',64),ev,false);
+        if status <> 'duplicate' then raise exception 'FAIL: duplicate'; end if;
+        begin
+          perform public.receive_shortcut_notification(repeat('a',64),ev || '{"last_four":"9999"}',false);
+          raise exception 'FAIL: wrong account accepted';
+        exception when raise_exception then
+          if sqlerrm like 'FAIL:%' then raise; end if;
+        end;
+        begin
+          perform public.receive_shortcut_notification(repeat('a',64),ev || '{"amount":1001}',false);
+          raise exception 'FAIL: amount limit bypassed';
+        exception when raise_exception then
+          if sqlerrm like 'FAIL:%' then raise; end if;
+        end;
+      end $$;
+      set local role authenticated;
+      do $$
+      declare d uuid;
+      begin
+        if (select count(*) from public.transactions) <> 1 then raise exception 'FAIL: multiple/partial saves'; end if;
+        if (select count(*) from public.import_logs) <> 1 then raise exception 'FAIL: import log'; end if;
+        if (select amount from public.transactions limit 1) <> 10 then raise exception 'FAIL: wrong amount'; end if;
+        -- Deletion must not allow a redelivered notification to recreate the transaction.
+        delete from public.transactions;
+        if public.receive_shortcut_notification(repeat('a',64),jsonb_build_object('type','expense','amount',10,'date',(now() at time zone 'Asia/Bangkok')::date,'time','16:38','last_four','1234'),false) <> 'duplicate'
+          then raise exception 'FAIL: deleted event resurrected'; end if;
+        select id into d from public.shortcut_devices;
+        perform public.revoke_shortcut_device(d);
+      end $$;
+      set local role anon;
+      do $$ begin
+        begin
+          perform public.receive_shortcut_notification(repeat('a',64),'{}',false);
+          raise exception 'FAIL: revoked token accepted';
+        exception when invalid_authorization_specification then null; end;
+      end $$;
+      rollback;`)
   })
   it('isolates savings goals and rejects negative savings', async () => {
     await db.exec(`begin;
