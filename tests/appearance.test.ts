@@ -37,7 +37,7 @@ describe('pre-paint theme bootstrap', () => {
     const { root, meta } = bootstrap('{"mode":"dark","accent":"blue"}', false)
     expect(root.dataset).toEqual({ theme: 'dark', accent: 'blue' })
     expect(root.style.colorScheme).toBe('dark')
-    expect(meta).toBe('#0c1422')
+    expect(meta).toBe('black-translucent')
   })
   it('agrees with provider parsing for invalid preferences', () => {
     const raw = '{"mode":"invalid","accent":"invalid"}'

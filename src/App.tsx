@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, ArrowLeftRight, ChartNoAxesCombined, PiggyBank, Wallet, Tags, Repeat2, Import, Settings as SettingsIcon, LogOut, Plus, Menu, X, ChevronRight, RefreshCw, Cloud, Laptop, WifiOff } from 'lucide-react'
+import { LayoutDashboard, ArrowLeftRight, ChartNoAxesCombined, PiggyBank, Wallet, Tags, Repeat2, Import, Settings as SettingsIcon, LogOut, Plus, Menu, X, ChevronRight, RefreshCw, Cloud, Laptop, WifiOff, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useStore } from './store'
 import type { Transaction } from './types'
@@ -8,6 +8,8 @@ import Auth, { PasswordReset } from './components/Auth'
 import { Empty, Notice } from './components/ui'
 import TransactionForm from './components/TransactionForm'
 import { ThemeToggle } from './components/AppearanceControls'
+import Skeleton from './components/Skeleton'
+import UndoToast from './components/UndoToast'
 
 const Dashboard = lazy(() => import('./pages/Overview').then(m => ({ default: m.Dashboard })))
 const Transactions = lazy(() => import('./pages/Overview').then(m => ({ default: m.Transactions })))
@@ -18,10 +20,12 @@ const Categories = lazy(() => import('./pages/Management').then(m => ({ default:
 const RecurringPage = lazy(() => import('./pages/Management').then(m => ({ default: m.RecurringPage })))
 const ImportPage = lazy(() => import('./pages/Import'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Goals = lazy(() => import('./pages/Goals'))
 const NAV: { id: string; label: string; icon: LucideIcon; group: number }[] = [
   { id: 'dashboard', label: 'ภาพรวมการเงิน', icon: LayoutDashboard, group: 0 },
   { id: 'transactions', label: 'รายการรับ–จ่าย', icon: ArrowLeftRight, group: 0 },
   { id: 'budget', label: 'งบประมาณ', icon: PiggyBank, group: 0 },
+  { id: 'goals', label: 'เป้าหมายที่อยากได้', icon: Target, group: 0 },
   { id: 'reports', label: 'รายงานและวิเคราะห์', icon: ChartNoAxesCombined, group: 0 },
   { id: 'wallets', label: 'บัญชีเงิน', icon: Wallet, group: 1 },
   { id: 'categories', label: 'หมวดหมู่', icon: Tags, group: 1 },
@@ -42,6 +46,14 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [update, setUpdate] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
+  const launchIdentity = useRef<string | null>(null)
+  useEffect(() => {
+    const identity = demo ? 'local-demo' : session?.user.id
+    if (!identity) { launchIdentity.current = null; return }
+    if (loading || !data.accounts.length || launchIdentity.current === identity) return
+    launchIdentity.current = identity
+    if (getPage() === 'dashboard') setForm('new')
+  }, [demo, session?.user.id, loading, data.accounts.length])
   useEffect(() => {
     const hash = () => { setPage(getPage()); setMenu(false); window.scrollTo(0, 0) }
     const available = () => setUpdate(true)
@@ -73,7 +85,7 @@ export default function App() {
   const navigate = (id: string) => { location.hash = id; setPage(id); setMenu(false) }
   const onAdd = () => setForm('new')
   const onEdit = (t: Transaction) => setForm(t)
-  if (!ready) return <div className="boot-screen"><RefreshCw className="spin" /><p>กำลังเปิดพื้นที่การเงินของคุณ…</p></div>
+  if (!ready) return <Skeleton full />
   if (recovery) return <><ThemeToggle floating /><PasswordReset /></>
   if (!demo && !session) return <><ThemeToggle floating /><Auth /></>
   const active = NAV.find(n => n.id === page)!
@@ -96,11 +108,12 @@ export default function App() {
         {error && <Notice tone="error">{error} <button className="text-button" onClick={() => void refresh()}>ลองอีกครั้ง</button></Notice>}
         {update && <Notice>มีเวอร์ชันใหม่ กรุณาบันทึกงานก่อนอัปเดต <button className="text-button" onClick={() => window.dispatchEvent(new Event('pwa-apply'))}>อัปเดตตอนนี้</button></Notice>}
         {!demo && error && !data.accounts.length ? <section className="panel"><Empty title="ยังไม่สามารถโหลดข้อมูลจริง" detail="ระบบไม่ใช้ข้อมูลตัวอย่างแทนยอดเงินจริง กรุณาตรวจสอบการเชื่อมต่อและฐานข้อมูลก่อน" action={<button className="button primary" onClick={() => void refresh()}>ลองโหลดอีกครั้ง</button>} /></section> :
-          loading && !data.accounts.length ? <div className="boot-screen"><RefreshCw className="spin" /><p>กำลังโหลดข้อมูล…</p></div> :
-          <Suspense fallback={<div className="boot-screen"><RefreshCw className="spin" /><p>กำลังโหลดหน้าจอ…</p></div>}>
+          loading && !data.accounts.length ? <Skeleton /> :
+          <Suspense fallback={<Skeleton />}>
             {page === 'dashboard' && <Dashboard onAdd={onAdd} onEdit={onEdit} navigate={navigate} month={month} setMonth={setMonth} />}
             {page === 'transactions' && <Transactions onAdd={onAdd} onEdit={onEdit} />}
             {page === 'budget' && <Budgets month={month} setMonth={setMonth} />}
+            {page === 'goals' && <Goals />}
             {page === 'reports' && <Reports month={month} setMonth={setMonth} />}
             {page === 'wallets' && <Wallets />}
             {page === 'categories' && <Categories />}
@@ -111,8 +124,10 @@ export default function App() {
         <footer className="page-footer"><span>Smart Expense <span>·</span> เงินชัดเจน ชีวิตเบาขึ้น</span><span>สร้างนิสัยการเงินที่ดี ทีละวัน <span className="footer-sparkle">✦</span></span></footer>
       </main>
     </div>
-    <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button onClick={() => setMenu(!menu)} aria-label="เมนูเพิ่มเติม"><Menu size={22} /><span>เพิ่มเติม</span></button></nav>
+    <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button className={page === 'wallets' ? 'active' : ''} onClick={() => navigate('wallets')}><Wallet size={21} /><span>บัญชี</span></button></nav>
+    <button className="desktop-quick-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><Plus size={24} /><span>เพิ่มรายการ</span></button>
     {form && <TransactionForm transaction={form === 'new' ? undefined : form} onClose={() => setForm(null)} onSaved={() => setToast('บันทึกรายการเรียบร้อยแล้ว')} />}
     {toast && <div className="toast" role="status">{toast}<button aria-label="ปิดข้อความ" onClick={() => setToast('')}><X size={15} /></button></div>}
+    <UndoToast />
   </div>
 }

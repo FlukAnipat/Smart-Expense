@@ -2,7 +2,7 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type Accent = 'green' | 'blue' | 'violet' | 'rose'
 export interface Appearance { mode: ThemeMode; accent: Accent }
 export const APPEARANCE_KEY = 'smart-expense-appearance-v1'
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'green' }
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'blue' }
 export const ACCENTS: { id: Accent; name: string; color: string }[] = [
   { id: 'green', name: 'เขียว', color: '#176b52' },
   { id: 'blue', name: 'น้ำเงิน', color: '#315dc4' },
@@ -16,7 +16,7 @@ export function parseAppearance(raw: string | null): Appearance {
     const v = value as Partial<Appearance>
     return {
       mode: v.mode === 'light' || v.mode === 'dark' || v.mode === 'system' ? v.mode : 'system',
-      accent: ACCENTS.some(a => a.id === v.accent) ? v.accent! : 'green',
+      accent: ACCENTS.some(a => a.id === v.accent) ? v.accent! : 'blue',
     }
   } catch { return { ...DEFAULT_APPEARANCE } }
 }

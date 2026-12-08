@@ -8,7 +8,7 @@ import type { Data, Draft, Row, Table, Transaction } from './types'
 import { nextMonthly, today, validateDraft } from './lib/finance'
 
 const LOCAL_KEY = 'smart-expense-demo-v1'
-const TABLES: Table[] = ['accounts', 'categories', 'transactions', 'budgets', 'recurring_transactions', 'import_logs']
+const TABLES: Table[] = ['accounts', 'categories', 'transactions', 'budgets', 'recurring_transactions', 'import_logs', 'savings_goals']
 type Change = Record<string, unknown>
 interface Store {
   data: Data
@@ -28,6 +28,10 @@ interface Store {
   remove: (table: Table, id: string) => Promise<void>
   addTransactions: (drafts: Draft[], log?: 'csv' | 'text') => Promise<void>
   runRecurring: () => Promise<number>
+  deleted: Transaction | null
+  deleteTransaction: (transaction: Transaction) => Promise<void>
+  undoDelete: () => Promise<void>
+  dismissUndo: () => void
 }
 const Context = createContext<Store | null>(null)
 export const useStore = () => {
@@ -40,7 +44,8 @@ function friendlyError(error: unknown): string {
   if (raw.code === '23505') return 'มีข้อมูลนี้แล้ว (รายการนำเข้า/ชื่อ/งบเดือนนี้ซ้ำ)'
   if (raw.code === '23503') return 'ข้อมูลมีรายการอ้างอิงอยู่ หรือบัญชี/หมวดหมู่ไม่ถูกต้อง กรุณาตรวจสอบก่อนลบ'
   if (raw.code === '42501') return 'ไม่มีสิทธิ์ดำเนินการ กรุณาเข้าสู่ระบบใหม่และตรวจสอบ RLS'
-  if (raw.code === 'PGRST205' || raw.code === '42P01') return 'ยังไม่ได้สร้างฐานข้อมูล กรุณารันไฟล์ SQL ใน Supabase ตาม README'
+  if (raw.code === 'PGRST205' || raw.code === '42P01') return 'ฐานข้อมูลยังไม่ครบ กรุณารัน migrations ตาม README (รวม 202612080003_savings_goals.sql สำหรับเป้าหมาย)'
+  if (raw.code === 'PGRST204' || raw.code === '42703') return 'ฐานข้อมูลยังไม่มีฟิลด์ใหม่ กรุณารัน migration 202612080002_account_appearance.sql ใน Supabase'
   return raw.message ?? 'เกิดข้อผิดพลาด กรุณาลองใหม่'
 }
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -53,6 +58,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [recovery, setRecovery] = useState(false)
+  const [deleted, setDeleted] = useState<Transaction | null>(null)
   const lock = useRef(false)
   const generation = useRef(0)
   const dataRef = useRef(data)
@@ -60,6 +66,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const userId = demo ? DEMO_USER : session?.user.id
   const identityRef = useRef(userId)
   identityRef.current = userId
+  useEffect(() => { setDeleted(null) }, [userId])
   const commitLocal = (next: Data) => {
     // Persist first: quota/private-mode failures must not be reported as a saved transaction.
     localStorage.setItem(LOCAL_KEY, JSON.stringify(next))
@@ -147,6 +154,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!window.isSecureContext) throw new Error('กรุณาเปิดเว็บผ่าน HTTPS หรือ localhost เพื่อใช้ระบบอย่างปลอดภัย บน iPhone ให้ใช้ URL HTTPS แทน LAN HTTP')
       const raw = localStorage.getItem(LOCAL_KEY)
       const next = raw ? JSON.parse(raw) as Data : makeDemo()
+      // Add the newly introduced collection without resetting existing demo finances.
+      if (next.savings_goals === undefined) next.savings_goals = []
       if (!TABLES.every(t => Array.isArray(next[t]))) throw new Error('ข้อมูลทดลองในเครื่องเสียหาย กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์')
       commitLocal(next); setDemo(true); setError(''); setLoading(false)
     } catch (e) { setError(friendlyError(e)) }
@@ -255,15 +264,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return count
     })
   }
+  async function deleteTransaction(transaction: Transaction) {
+    const owner = userId
+    if (!owner || transaction.user_id !== owner) throw new Error('ไม่มีสิทธิ์ลบรายการนี้')
+    await remove('transactions', transaction.id)
+    if (identityRef.current === owner) setDeleted(transaction)
+  }
+  async function undoDelete() {
+    const snapshot = deleted
+    if (!snapshot || snapshot.user_id !== userId) throw new Error('ไม่พบรายการที่ย้อนกลับได้')
+    await mutate(async () => {
+      const current = dataRef.current
+      validateDraft(snapshot, current.categories, current.accounts)
+      if (demo) {
+        if (current.transactions.some(t => t.id === snapshot.id || (snapshot.import_key && t.import_key === snapshot.import_key)))
+          throw new Error('รายการนี้ถูกคืนค่าหรือมีรายการซ้ำแล้ว')
+        commitLocal({ ...current, transactions: [...current.transactions, snapshot] })
+      } else {
+        const { error: e } = await supabase!.from('transactions').insert({ ...snapshot, user_id: userId })
+        if (e) throw e
+        await refresh()
+      }
+      setDeleted(previous => previous?.id === snapshot.id ? null : previous)
+    })
+  }
   async function logout() {
     if (!demo) {
       const { error: e } = await supabase!.auth.signOut({ scope: 'local' })
       if (e) throw new Error(friendlyError(e))
     }
-    generation.current++; setDemo(false); setData(emptyData()); setLoading(false); setError('')
+    generation.current++; setDemo(false); setData(emptyData()); setLoading(false); setError(''); setDeleted(null)
   }
   return <Context.Provider value={{
     data, session, demo, ready, loading, busy, error, online, recovery, setRecovery,
     startDemo, logout, refresh, save, remove, addTransactions, runRecurring,
+    deleted, deleteTransaction, undoDelete, dismissUndo: () => setDeleted(null),
   }}>{children}</Context.Provider>
 }

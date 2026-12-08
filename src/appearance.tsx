@@ -40,7 +40,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     root.dataset.theme = resolved
     root.dataset.accent = appearance.accent
     root.style.colorScheme = resolved
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0c1422' : '#f4f7f8')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#171717' : '#f6f6f6')
+    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default')
   }, [resolved, appearance.accent])
   function update(value: Partial<Appearance>) {
     const next = { ...appearance, ...value }

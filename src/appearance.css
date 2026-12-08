@@ -1,12 +1,12 @@
 /* Semantic appearance tokens. Financial income/expense colors stay independent of brand color. */
 :root {
-  --page: #f4f7f8;
+  --page: #f6f6f6;
   --surface: #ffffff;
-  --surface-muted: #f0f4f4;
-  --text: #243a35;
-  --text-secondary: #52665e;
-  --muted: #64756f;
-  --border: #e1e8e6;
+  --surface-muted: #eeeeee;
+  --text: #242424;
+  --text-secondary: #555555;
+  --muted: #707070;
+  --border: #e1e1e1;
   --income: #207758;
   --income-soft: #eaf5ef;
   --expense: #b54747;
@@ -15,8 +15,8 @@
   --chart-expense: #c87938;
   --info: #3b6484;
   --info-soft: #edf4fa;
-  --accent-solid: #176b52;
-  --accent: #176b52;
+  --accent-solid: #315dc4;
+  --accent: #315dc4;
   --elevation: 0 4px 20px #18362a04;
   --green: var(--accent);
   --red: var(--expense);
@@ -24,17 +24,18 @@
   color: var(--text);
   background: var(--page);
 }
+:root[data-accent="green"] { --accent-solid: #176b52; --accent: #176b52; }
 :root[data-accent="blue"] { --accent-solid: #315dc4; --accent: #315dc4; }
 :root[data-accent="violet"] { --accent-solid: #7044bd; --accent: #7044bd; }
 :root[data-accent="rose"] { --accent-solid: #aa4269; --accent: #aa4269; }
 :root[data-theme="dark"] {
-  --page: #0c1422;
-  --surface: #141f30;
-  --surface-muted: #1c2a3d;
-  --text: #e5edf5;
-  --text-secondary: #bcc9d9;
-  --muted: #9eafc3;
-  --border: #2c3b50;
+  --page: #171717;
+  --surface: #222222;
+  --surface-muted: #2b2b2b;
+  --text: #f3f3f3;
+  --text-secondary: #cecece;
+  --muted: #aaaaaa;
+  --border: #383838;
   --income: #75d6ad;
   --income-soft: #18382f;
   --expense: #ffa0a6;
@@ -43,9 +44,10 @@
   --chart-expense: #efac74;
   --info: #a1c9ef;
   --info-soft: #1b3047;
-  --accent: #78dbb6;
+  --accent: #a4beff;
   --elevation: 0 4px 20px #00000012;
 }
+:root[data-theme="dark"][data-accent="green"] { --accent: #78dbb6; }
 :root[data-theme="dark"][data-accent="blue"] { --accent: #a4beff; }
 :root[data-theme="dark"][data-accent="violet"] { --accent: #cbb1ff; }
 :root[data-theme="dark"][data-accent="rose"] { --accent: #f2aec9; }

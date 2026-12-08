@@ -13,10 +13,13 @@ export function makeDemo(): Data {
     ['salary', 'เงินเดือน', 'income', '#2e9977'],
     ['freelance', 'งานเสริม', 'income', '#6e93c1'],
     ['income-other', 'รายรับอื่น ๆ', 'income', '#b3a261'],
-  ].map(([id, name, type, color]) => ({ id, name, type: type as Kind, color, user_id }))
+  ].map(([id, name, type, color]) => ({
+    id, name, type: type as Kind, color, user_id,
+    icon: ({ food: 'utensils', travel: 'bus', shopping: 'shopping-bag', bills: 'house', health: 'heart-pulse', salary: 'banknote', freelance: 'briefcase' } as Record<string, string>)[id] ?? 'more-horizontal',
+  }))
   const accounts = [
-    { id: 'bank', name: 'บัญชีธนาคาร', initial_balance: 12500, color: '#176b52', user_id },
-    { id: 'cash', name: 'เงินสด', initial_balance: 2000, color: '#d79950', user_id },
+    { id: 'bank', name: 'บัญชีธนาคาร', initial_balance: 12500, color: '#176b52', user_id, kind: 'bank' as const, last_four: '' },
+    { id: 'cash', name: 'เงินสด', initial_balance: 2000, color: '#d79950', user_id, kind: 'cash' as const, last_four: '' },
   ]
   const month = currentMonth()
   const day = Number(today().slice(8))
@@ -43,6 +46,6 @@ export function makeDemo(): Data {
       { id: crypto.randomUUID(), user_id, category_id: 'shopping', month: `${month}-01`, amount: 3000 },
       { id: crypto.randomUUID(), user_id, category_id: 'travel', month: `${month}-01`, amount: 2000 },
     ],
-    recurring_transactions: [], import_logs: [],
+    recurring_transactions: [], import_logs: [], savings_goals: [],
   }
 }

@@ -5,6 +5,9 @@ export interface Account {
   name: string
   initial_balance: number
   color: string
+  kind?: 'bank' | 'cash' | 'credit'
+  last_four?: string
+  credit_limit?: number | null
 }
 export interface Category {
   id: string
@@ -12,6 +15,7 @@ export interface Category {
   name: string
   type: Kind
   color: string
+  icon?: string
 }
 export interface Transaction {
   id: string
@@ -59,11 +63,23 @@ export interface Data {
   budgets: Budget[]
   recurring_transactions: Recurring[]
   import_logs: ImportLog[]
+  savings_goals: SavingsGoal[]
+}
+export interface SavingsGoal {
+  id: string
+  user_id: string
+  name: string
+  target_amount: number
+  saved_amount: number
+  plan_mode: 'date' | 'daily'
+  target_date: string
+  daily_amount: number
+  created_at: string
 }
 export type Table = keyof Data
 export type Row<T extends Table> = Data[T][number]
 export type Draft = Omit<Transaction, 'id' | 'user_id' | 'created_at'>
 export const emptyData = (): Data => ({
   accounts: [], categories: [], transactions: [], budgets: [],
-  recurring_transactions: [], import_logs: [],
+  recurring_transactions: [], import_logs: [], savings_goals: [],
 })

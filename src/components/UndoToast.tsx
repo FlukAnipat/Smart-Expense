@@ -1,0 +1,18 @@
+import { useEffect, useState } from 'react'
+import { RotateCcw, X } from 'lucide-react'
+import { useStore } from '../store'
+
+export default function UndoToast() {
+  const { deleted, undoDelete, dismissUndo, busy } = useStore()
+  const [error, setError] = useState('')
+  useEffect(() => { setError('') }, [deleted?.id])
+  if (!deleted) return null
+  return <div className="undo-toast" key={deleted.id} role="status">
+    <div><strong>{error || 'ลบรายการแล้ว'}</strong><span>{deleted.note || 'รายการรับ–จ่าย'}</span></div>
+    <button type="button" disabled={busy} onClick={async () => {
+      setError('')
+      try { await undoDelete() } catch (e) { setError((e as Error).message) }
+    }}><RotateCcw size={17} /> ย้อนกลับ</button>
+    <button className="undo-dismiss" type="button" aria-label="ปิดข้อความย้อนกลับ" disabled={busy} onClick={() => { setError(''); dismissUndo() }}><X size={18} /></button>
+  </div>
+}

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { dismissLaunchEntry } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   await expect(page.getByRole('heading', { name: /ภาพรวมการเงิน/ })).toBeVisible()
 })
 async function navigate(page: import('@playwright/test').Page, id: string) {
@@ -11,7 +13,8 @@ async function navigate(page: import('@playwright/test').Page, id: string) {
 test('dashboard works without horizontal overflow and navigates every page', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await expect(page.locator('.recharts-pie-sector').first()).toBeVisible()
+  await expect(page.locator('.overview-balance')).toBeVisible()
+  await expect(page.locator('.recharts-wrapper')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: `test-results/dashboard-${test.info().project.name}.png`, fullPage: true })
   for (const id of ['dashboard', 'transactions', 'budget', 'reports', 'wallets', 'categories', 'recurring', 'import', 'settings']) {
@@ -28,6 +31,7 @@ test('PWA shell and local demo reopen offline without losing transactions', asyn
   await context.setOffline(true)
   await page.reload()
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   await expect(page.getByRole('heading', { name: /ภาพรวมการเงิน/ })).toBeVisible()
   await expect(page.getByText(/ไม่มีอินเทอร์เน็ต โหมดทดลองยังบันทึกบนเครื่องได้/)).toBeVisible()
   await expect(page.locator('.transaction-row')).toHaveCount(5)
@@ -70,16 +74,18 @@ test('imports CSV with review and exports all data', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/smart-expense-backup.*\.json/)
 })
 test('creates, persists, edits, searches and deletes a transaction', async ({ page }) => {
-  await page.getByRole('button', { name: 'เพิ่มรายการ', exact: true }).click()
+  await page.getByRole('button', { name: 'เพิ่มรายการใหม่', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox', { name: 'จำนวนเงิน', exact: true }).fill('123.45')
-  await dialog.getByRole('combobox', { name: 'หมวดหมู่', exact: true }).selectOption({ label: 'อาหารและเครื่องดื่ม' })
+  await dialog.getByRole('button', { name: 'อาหารและเครื่องดื่ม', exact: true }).click()
+  await dialog.getByRole('button', { name: /โน้ต \/ วันที่/ }).click()
   await dialog.getByLabel('รายละเอียด / หมายเหตุ').fill('ทดสอบรายการ E2E')
   await dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true }).click()
   await expect(dialog).not.toBeVisible()
   await page.reload()
   // Demo requires explicit entry after a page reload, but persisted data must survive.
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   await navigate(page, 'transactions')
   await page.getByRole('textbox', { name: 'ค้นหารายการ' }).fill('ทดสอบรายการ E2E')
   await expect(page.locator('.transaction-row')).toHaveCount(1)
@@ -87,8 +93,9 @@ test('creates, persists, edits, searches and deletes a transaction', async ({ pa
   await page.getByRole('dialog').getByRole('textbox', { name: 'จำนวนเงิน', exact: true }).fill('234.56')
   await page.getByRole('dialog').getByRole('button', { name: 'บันทึกรายการ', exact: true }).click()
   await expect(page.locator('.transaction-amount')).toContainText('234.56')
-  await page.getByRole('button', { name: 'ลบ ทดสอบรายการ E2E', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'ลบข้อมูล', exact: true }).click()
+  if (await page.getByRole('button', { name: 'ตัวเลือก ทดสอบรายการ E2E', exact: true }).isVisible())
+    await page.getByRole('button', { name: 'ตัวเลือก ทดสอบรายการ E2E', exact: true }).click()
+  await page.getByRole('button', { name: 'ลบ ทดสอบรายการ E2E', exact: true }).last().click()
   await expect(page.locator('.transaction-row')).toHaveCount(0)
 })
 test('reviews bank text before import and blocks repeat import', async ({ page }) => {

@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import { dismissLaunchEntry } from './helpers'
+
+test('launch shows keypad and saves a preset in two taps with remembered defaults', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  const dialog = page.getByRole('dialog', { name: 'เพิ่มรายการ', exact: true })
+  await expect(dialog.getByRole('group', { name: 'แป้นตัวเลข' })).toBeVisible()
+  await expect(dialog.getByLabel('จำนวนเงิน', { exact: true })).toHaveAttribute('inputmode', 'decimal')
+  await expect(dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true })).toBeDisabled()
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.length)
+  await dialog.getByRole('button', { name: '฿100', exact: true }).click()
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: `test-results/quick-entry-${test.info().project.name}.png` })
+  const save = dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true })
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await save.click()
+  await expect(dialog).not.toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions)
+  expect(saved.length).toBe(before + 1)
+  const last = saved[saved.length - 1]
+  expect(last.amount).toBe(100)
+  await page.getByRole('button', { name: 'เพิ่มรายการใหม่', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: /./, pressed: true }).last()).toBeVisible()
+  await expect(dialog.getByRole('combobox', { name: 'บัญชี', exact: true })).toHaveValue(last.account_id)
+  await expect(dialog.locator('.category-chips button.selected')).toHaveCount(1)
+})
+
+test('keypad, category chips and repeat last entry do not save until confirmed', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  const dialog = page.getByRole('dialog')
+  for (const digit of ['1', '8', '5']) await dialog.getByRole('button', { name: `เลข ${digit}`, exact: true }).click()
+  await expect(dialog.getByLabel('จำนวนเงิน', { exact: true })).toHaveValue('185')
+  const before = await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))
+  await dialog.getByRole('button', { name: 'ซ้ำรายการล่าสุด', exact: true }).click()
+  expect(await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))).toBe(before)
+  await dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+  const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions)
+  expect(rows).toHaveLength(JSON.parse(before!).transactions.length + 1)
+})
+
+test('full left swipe deletes without a popup and Undo restores the same row and balance', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions)
+  const row = page.locator('.swipe-transaction').first()
+  // Keep the swipe away from sticky navigation; the dashboard may grow with feature shortcuts.
+  await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const box = (await row.boundingBox())!
+  const y = box.y + box.height / 2
+  // A real pointer sequence exercises capture, drag thresholds and click suppression.
+  await page.mouse.move(box.x + box.width - 20, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 5, y, { steps: 8 })
+  await page.mouse.up()
+  await expect(page.locator('.undo-toast')).toBeVisible()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.length)).toBe(before.length - 1)
+  await page.getByRole('button', { name: 'ย้อนกลับ', exact: true }).click()
+  await expect(page.locator('.undo-toast')).not.toBeVisible()
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions)
+  expect(after.sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id))).toEqual(before.sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id)))
+})
+
+test('wallets distinguish cash, bank and credit and keep credit debt negative in the ledger', async ({ page }) => {
+  await page.goto('/#wallets')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await page.getByRole('button', { name: 'เพิ่มบัญชี', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('ชื่อบัญชี', { exact: true }).fill('บัตรทดสอบ')
+  await dialog.getByRole('combobox', { name: 'ชนิดบัญชี', exact: true }).selectOption('credit')
+  await dialog.getByLabel('เลขท้าย 4 หลัก (ไม่บังคับ)', { exact: true }).fill('9033')
+  await dialog.getByLabel('หนี้ตั้งต้น (บาท)', { exact: true }).fill('6200')
+  await dialog.getByLabel('วงเงินบัตร (บาท)', { exact: true }).fill('20000')
+  await dialog.getByRole('button', { name: 'บันทึกบัญชี', exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+  const credit = page.locator('.account-credit')
+  await credit.scrollIntoViewIfNeeded()
+  await expect(credit).toContainText('6,200.00')
+  await expect(credit).toContainText('9033')
+  const row = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).accounts.find((a: { name: string }) => a.name === 'บัตรทดสอบ'))
+  expect(row.initial_balance).toBe(-6200)
+  expect(row.credit_limit).toBe(20000)
+  await page.screenshot({ path: `test-results/credit-wallet-${test.info().project.name}.png` })
+})
+
+test('category icons are saved by name and expense color is rose with a minus sign', async ({ page }) => {
+  await page.goto('/#categories')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await page.getByRole('button', { name: 'แก้ไขหมวดหมู่ อาหารและเครื่องดื่ม', exact: true }).click()
+  await page.getByRole('button', { name: 'ไอคอนกาแฟ', exact: true }).click()
+  await page.getByRole('button', { name: 'บันทึกหมวดหมู่', exact: true }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).categories.find((c: { id: string }) => c.id === 'food').icon)).toBe('coffee')
+  await page.goto('/#transactions')
+  const expense = page.locator('.transaction-amount.expense').first()
+  await expect(expense).toContainText('−')
+  await expect(expense.locator('svg')).toHaveAttribute('aria-label', 'รายจ่าย')
+  const colors = await expense.evaluate(el => ({
+    expense: getComputedStyle(el).color,
+    danger: getComputedStyle(document.documentElement).getPropertyValue('--danger').trim(),
+  }))
+  expect(colors.expense).not.toBe(colors.danger)
+})

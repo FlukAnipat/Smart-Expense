@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { dismissLaunchEntry } from './helpers'
 
 test('theme toggle works on login and keeps its choice after reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -8,9 +9,10 @@ test('theme toggle works on login and keeps its choice after reload', async ({ p
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   await expect(page.getByRole('heading', { name: /ภาพรวมการเงิน/ })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('.recharts-pie-sector').first()).toBeVisible()
+  await expect(page.locator('.overview-balance')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: `test-results/dark-dashboard-${test.info().project.name}.png`, fullPage: true })
 })
@@ -19,6 +21,7 @@ test('appearance settings follow system, change accent and leave financial data 
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   const financial = await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))
   await page.goto('/#settings')
   await page.getByRole('radio', { name: 'โหมดมืด', exact: true }).check()
@@ -44,12 +47,13 @@ test('dark pages and transaction dialog stay readable without horizontal overflo
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   for (const id of ['dashboard', 'transactions', 'budget', 'reports', 'wallets', 'categories', 'recurring', 'import', 'settings']) {
     await page.goto(`/#${id}`)
     await expect(page.locator('main h1')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    const colors = await page.locator('.panel, .stat-card, .wallet-card').first().evaluate(el => {
+    const colors = await page.locator('.panel, .stat-card, .wallet-card, .overview-budget, .budget-tile').first().evaluate(el => {
       const style = getComputedStyle(el)
       return { color: style.color, background: style.backgroundColor }
     })
@@ -57,9 +61,9 @@ test('dark pages and transaction dialog stay readable without horizontal overflo
     await page.screenshot({ path: `test-results/dark-${id}-${test.info().project.name}.png`, fullPage: true })
   }
   await page.goto('/#dashboard')
-  await page.getByRole('button', { name: 'เพิ่มรายการ', exact: true }).click()
+  await page.getByRole('button', { name: 'เพิ่มรายการใหม่', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  expect(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(20, 31, 48)')
+  expect(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(23, 23, 23)')
   await page.getByRole('dialog').getByRole('button', { name: 'ยกเลิก', exact: true }).click()
   expect(errors).toEqual([])
 })
@@ -67,12 +71,13 @@ test('dark pages and transaction dialog stay readable without horizontal overflo
 test('month navigation and dashboard shortcuts are easy to use', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   const month = await page.getByLabel('เลือกเดือน', { exact: true }).inputValue()
   await page.getByRole('button', { name: 'เดือนก่อนหน้า', exact: true }).click()
   await expect(page.getByLabel('เลือกเดือน', { exact: true })).not.toHaveValue(month)
   await page.getByRole('button', { name: 'เดือนถัดไป', exact: true }).click()
   await expect(page.getByLabel('เลือกเดือน', { exact: true })).toHaveValue(month)
-  await page.getByRole('button', { name: /วางข้อความธนาคาร/ }).click()
+  await page.getByRole('button', { name: /มีข้อความธนาคาร/ }).click()
   await expect(page.getByRole('heading', { name: 'นำเข้ารายการอัตโนมัติ', exact: true })).toBeVisible()
 })
 
@@ -80,6 +85,7 @@ test('theme changes update another open tab without changing financial data', as
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   const financial = await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))
   const other = await context.newPage()
   await other.emulateMedia({ colorScheme: 'light' })
@@ -95,12 +101,13 @@ test('small 320px screens and the mobile menu remain usable', async ({ page }) =
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
   for (const id of ['dashboard', 'settings', 'transactions', 'import', 'recurring']) {
     await page.goto(`/#${id}`)
     await expect(page.locator('main h1')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
-  await page.getByRole('button', { name: 'เมนูเพิ่มเติม', exact: true }).click()
+  await page.getByRole('button', { name: 'เปิดเมนู', exact: true }).click()
   const closeMenu = page.getByRole('complementary', { name: 'เมนูหลัก', exact: true }).getByRole('button', { name: 'ปิดเมนู', exact: true })
   await expect(closeMenu).toBeFocused()
   await page.getByRole('button', { name: 'ภาพรวมการเงิน', exact: true }).click()

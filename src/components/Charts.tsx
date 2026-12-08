@@ -29,8 +29,8 @@ export function TrendChart({ rows, month, grouping = 'day' }: { rows: Transactio
   </div>
 }
 export function CategoryChart({ rows, categories }: { rows: Transaction[]; categories: Category[] }) {
-  const data = categories.filter(c => c.type === 'expense').map(c => ({
-    name: c.name, color: c.color, value: sum(rows.filter(t => t.type === 'expense' && t.category_id === c.id).map(t => t.amount)),
+  const data = categories.filter(c => c.type === 'expense').map((c, i) => ({
+    name: c.name, color: `color-mix(in srgb, var(--accent) ${Math.max(20, 90 - i * 12)}%, var(--surface-muted))`, value: sum(rows.filter(t => t.type === 'expense' && t.category_id === c.id).map(t => t.amount)),
   })).filter(c => c.value > 0).sort((a, b) => b.value - a.value)
   const expense = sum(data.map(d => d.value))
   if (!data.length) return <Empty title="ยังไม่มีรายจ่ายในเดือนนี้" detail="กราฟจะแสดงเมื่อคุณเริ่มบันทึกรายจ่าย" />

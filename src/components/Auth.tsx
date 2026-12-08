@@ -64,7 +64,7 @@ export default function Auth() {
     </section>
     <section className="auth-card">
       <span className="eyebrow">SMART EXPENSE TRACKER</span>
-      <h2>{mode === 'login' ? 'ยินดีต้อนรับกลับมา 👋' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
+      <h2>{mode === 'login' ? 'ยินดีต้อนรับกลับมา' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
       <p className="muted">{mode === 'forgot' ? 'เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ทางอีเมล' : 'เป้าหมายการเงินที่ดี เริ่มได้จากวันนี้'}</p>
       {mode !== 'forgot' && <div className="segmented">
         <button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>เข้าสู่ระบบ</button>

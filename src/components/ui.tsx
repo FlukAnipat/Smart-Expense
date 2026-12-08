@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import type { ReactNode } from 'react'
-import { X, AlertCircle, LoaderCircle, Trash2, Pencil, ArrowDownLeft, ArrowUpRight, Inbox } from 'lucide-react'
+import { X, AlertCircle, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import type { Transaction } from '../types'
 import { dateLabel, money } from '../lib/finance'
+import CategoryIcon, { iconGroup } from './CategoryIcon'
+import SwipeTransaction from './SwipeTransaction'
 
-export function Modal({ title, children, onClose, wide = false }: {
-  title: string; children: ReactNode; onClose: () => void; wide?: boolean
+export function Modal({ title, children, onClose, wide = false, variant }: {
+  title: string; children: ReactNode; onClose: () => void; wide?: boolean; variant?: 'entry'
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -21,7 +23,7 @@ export function Modal({ title, children, onClose, wide = false }: {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape') close.current()
       if (e.key !== 'Tab') return
-      const focusable = ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]')
+      const focusable = [...(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]') ?? [])].filter(el => el.getClientRects().length > 0)
       if (!focusable?.length) { e.preventDefault(); return }
       const first = focusable[0], last = focusable[focusable.length - 1]
       if (e.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
@@ -33,8 +35,8 @@ export function Modal({ title, children, onClose, wide = false }: {
     document.addEventListener('keydown', key)
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', key); previous?.focus() }
   }, [])
-  return createPortal(<div className="modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+  return createPortal(<div className={`modal-overlay ${variant === 'entry' ? 'entry-overlay' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className={`modal ${wide ? 'modal-wide' : ''} ${variant === 'entry' ? 'entry-sheet' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
       <div className="modal-heading"><h2 id={titleId}>{title}</h2><button className="icon-button" aria-label="ปิดหน้าต่าง" onClick={onClose}><X size={20} /></button></div>
       {children}
     </div>
@@ -64,30 +66,35 @@ export function ConfirmDelete({ title, onConfirm, onClose }: { title: string; on
       }}>{busy ? 'กำลังลบ…' : 'ลบข้อมูล'}</button></div>
   </Modal>
 }
-export function TransactionList({ rows, onEdit, compact = false }: { rows: Transaction[]; onEdit: (t: Transaction) => void; compact?: boolean }) {
-  const { data, remove } = useStore()
-  const [deleting, setDeleting] = useState<Transaction | null>(null)
-  if (!rows.length) return <Empty />
+export function TransactionList({ rows, onEdit, compact = false, onAdd }: { rows: Transaction[]; onEdit: (t: Transaction) => void; compact?: boolean; onAdd?: () => void }) {
+  const { data, deleteTransaction, busy } = useStore()
+  const [revealed, setRevealed] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  async function erase(t: Transaction) {
+    setError('')
+    try { await deleteTransaction(t) } catch (e) { setError((e as Error).message) }
+  }
+  if (!rows.length) return <Empty title="เพิ่มรายการแรกของคุณ" detail="เริ่มจากกาแฟหนึ่งแก้ว หรือรายรับวันนี้ก็ได้" action={onAdd && <button className="button primary" onClick={onAdd}>เพิ่มรายการ</button>} />
   return <>
+    {error && <Notice tone="error">{error}</Notice>}
     <div className="transaction-list">{rows.map(t => {
       const category = data.categories.find(c => c.id === t.category_id)
-      const account = data.accounts.find(a => a.id === t.account_id)
-      return <div className="transaction-row" key={t.id}>
-        <div className={`transaction-symbol ${t.type}`} style={{ backgroundColor: `${category?.color ?? '#888888'}20`, color: category?.color }}>
-          {t.type === 'income' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
+      return <SwipeTransaction key={t.id} label={t.note || category?.name || 'รายการ'} disabled={busy} open={revealed === t.id} onOpen={value => setRevealed(value ? t.id : null)} onDelete={() => void erase(t)}><div className="transaction-row">
+        <div className={`transaction-symbol category-icon-group ${t.type === 'income' ? 'income' : iconGroup(category?.name ?? '', category?.icon)}`}>
+          <CategoryIcon name={category?.name || ''} icon={category?.icon} />
         </div>
         <button className="transaction-description" onClick={() => onEdit(t)} aria-label={`แก้ไข ${t.note || category?.name}`}>
           <strong>{t.note || category?.name || 'รายการ'}</strong>
-          <span>{category?.name} <span className="dot-separator">·</span> {account?.name}</span>
+          <span>{category?.name} <span className="dot-separator">·</span> {dateLabel(t.date)}</span>
         </button>
         <div className="transaction-date">{dateLabel(t.date)}{t.source !== 'manual' && <small>{({ csv: 'CSV', text: 'ข้อความ', recurring: 'รายการประจำ' })[t.source]}</small>}</div>
-        <strong className={`transaction-amount ${t.type}`}>{t.type === 'income' ? '+' : '−'}{money(t.amount)}</strong>
+        <strong className={`transaction-amount ${t.type}`}>{t.type === 'income' ? <ArrowDownLeft size={14} strokeWidth={1.75} aria-label="รายรับ" /> : <ArrowUpRight size={14} strokeWidth={1.75} aria-label="รายจ่าย" />}<span>{t.type === 'income' ? '+' : '−'}{money(t.amount)}</span></strong>
         {!compact && <div className="row-actions">
           <button className="icon-button" aria-label={`แก้ไข ${t.note}`} onClick={() => onEdit(t)}><Pencil size={16} /></button>
-          <button className="icon-button delete" aria-label={`ลบ ${t.note}`} onClick={() => setDeleting(t)}><Trash2 size={16} /></button>
+          <button className="icon-button delete direct-delete" disabled={busy} aria-label={`ลบ ${t.note}`} onClick={() => void erase(t)}><Trash2 size={16} /></button>
         </div>}
-      </div>
+        <button className="icon-button transaction-more" aria-label={`ตัวเลือก ${t.note || category?.name}`} aria-expanded={revealed === t.id} onClick={() => setRevealed(revealed === t.id ? null : t.id)}><MoreHorizontal size={18} /></button>
+      </div></SwipeTransaction>
     })}</div>
-    {deleting && <ConfirmDelete title={deleting.note || 'รายการนี้'} onClose={() => setDeleting(null)} onConfirm={() => remove('transactions', deleting.id)} />}
   </>
 }
