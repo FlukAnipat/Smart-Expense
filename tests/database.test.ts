@@ -28,6 +28,27 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
+  it('reruns personal workflow migration without resetting reviews, money or usernames', async () => {
+    await db.exec(`begin;
+      insert into auth.users(id) values('71000000-0000-4000-8000-000000000001');
+      insert into public.transactions(user_id,type,amount,account_id,category_id,date,note,source,import_key)
+        select a.user_id,'expense',12,a.id,c.id,current_date,'already reviewed','text','shortcut:rerun'
+        from public.accounts a join public.categories c on c.user_id=a.user_id and c.type='expense'
+        where a.user_id='71000000-0000-4000-8000-000000000001' limit 1;
+      update public.transactions set needs_review=false where import_key='shortcut:rerun';
+      insert into public.login_usernames(user_id,username) values('71000000-0000-4000-8000-000000000001','keep.me');`)
+    try {
+      // Keep the test's rollback boundary while executing all migration DDL unchanged.
+      const migration = readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8')
+        .replace(/^begin;\r?$/m, '').replace(/^commit;\r?$/m, '')
+      await db.exec(migration)
+      await db.exec(migration)
+      const result = await db.query<{needs_review:boolean;amount:string}>(`select needs_review,amount::text from public.transactions where import_key='shortcut:rerun'`)
+      expect(result.rows).toEqual([{needs_review:false,amount:'12.00'}])
+      const username = await db.query<{username:string}>(`select username from public.login_usernames where user_id='71000000-0000-4000-8000-000000000001'`)
+      expect(username.rows[0].username).toBe('keep.me')
+    } finally { await db.exec('rollback;') }
+  })
   it('reviews atomically without changing money; protects usernames and throttles login', async () => {
     await db.exec(`begin;
       insert into auth.users(id) values('70000000-0000-4000-8000-000000000001'),('70000000-0000-4000-8000-000000000002');
