@@ -1,4 +1,5 @@
--- Apply after 004. Safe to rerun on this schema; preserves completed reviews and usernames.
+-- Apply after 004. Safe to rerun BEFORE 006; preserves completed reviews and usernames.
+-- After 006, do not rerun this historical migration: login_usernames is then a view.
 begin;
 -- Backfill only when introducing the column, NEVER reset reviewed rows on a retry.
 do $$ begin

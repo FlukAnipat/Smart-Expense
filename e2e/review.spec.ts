@@ -39,3 +39,11 @@ test('username login accepts text identifiers while recovery still requires emai
   await page.getByRole('button',{name:'ลืมรหัสผ่าน?',exact:true}).click()
   await expect(page.getByLabel('อีเมล',{exact:true})).toHaveAttribute('type','email')
 })
+test('signup uses one display name as the login username',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'สมัครสมาชิก',exact:true}).click()
+  await expect(page.getByLabel('ชื่อที่แสดง (ใช้เข้าสู่ระบบ)',{exact:true})).toBeVisible()
+  await expect(page.getByText('ชื่อนี้คือ username ของคุณ',{exact:false})).toBeVisible()
+  await page.getByLabel('ชื่อที่แสดง (ใช้เข้าสู่ระบบ)',{exact:true}).fill('Fluk')
+  await expect(page.locator('input[autocomplete="username"]')).toHaveCount(1)
+})

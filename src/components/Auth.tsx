@@ -4,6 +4,7 @@ import { Wallet, ArrowRight, ShieldCheck, Smartphone, ChartNoAxesCombined, Eye, 
 import { useStore } from '../store'
 import { configured, supabase } from '../lib/supabase'
 import { Notice, Submit } from './ui'
+import { displayName, validLoginName } from '../lib/login-name'
 
 export function PasswordReset() {
   const { setRecovery } = useStore()
@@ -47,10 +48,14 @@ export default function Auth() {
           if(err) throw err
         }
       } else if (mode === 'signup') {
+        if (!validLoginName(name)) throw new Error('ชื่อที่แสดงต้องมี 1–80 ตัวอักษร และไม่มี @ หรืออักขระควบคุม')
         const { data, error: err } = await supabase.auth.signUp({
-          email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: location.origin },
+          email: email.trim(), password, options: { data: { full_name: displayName(name) }, emailRedirectTo: location.origin },
         })
-        if (err) throw err
+        if (err) {
+          if (err.message.includes('Database error saving new user')) throw new Error('สมัครไม่สำเร็จ ชื่อที่แสดงอาจซ้ำ กรุณาลองชื่ออื่น หากยังไม่ได้ให้ตรวจ migration 007')
+          throw err
+        }
         if (!data.session) setMessage('ส่งลิงก์ยืนยันแล้ว กรุณาตรวจสอบอีเมล (รวมโฟลเดอร์สแปม) ก่อนเข้าสู่ระบบ')
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin })
@@ -80,9 +85,9 @@ export default function Auth() {
         <button className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>สมัครสมาชิก</button>
       </div>}
       <form onSubmit={submit}>
-        {mode === 'signup' && <label>ชื่อที่แสดง<input value={name} maxLength={80} required autoComplete="name" onChange={e => setName(e.target.value)} placeholder="เราจะเรียกคุณว่าอะไรดี" /></label>}
+        {mode === 'signup' && <><label>ชื่อที่แสดง (ใช้เข้าสู่ระบบ)<input value={name} maxLength={80} required autoComplete="username" onChange={e => setName(e.target.value)} placeholder="เช่น Fluk" /></label><p className="fine-print">ชื่อนี้คือ username ของคุณ ใช้ชื่อเดียวกันทั้งในแอปและตอนเข้าสู่ระบบ รองรับภาษาไทย ไม่ต้องตั้งชื่อเพิ่ม</p></>}
         <label>{mode==='login'?'ชื่อผู้ใช้หรืออีเมล':'อีเมล'}<input type={mode==='login'?'text':'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode==='login'?'username':'email'} value={email} onChange={e => setEmail(e.target.value)} placeholder={mode==='login'?'username หรือ you@example.com':'you@example.com'} /></label>
-        {mode==='login' && <p className="fine-print">ยังไม่มี username? เข้าด้วยอีเมลเดิม แล้วตั้งชื่อผู้ใช้ในหน้าตั้งค่า ระบบจำการเข้าสู่ระบบบนอุปกรณ์ส่วนตัวให้อยู่แล้ว</p>}
+        {mode==='login' && <p className="fine-print">ใช้ชื่อที่แสดงตอนสมัคร + รหัสผ่านเดิม หรือใช้อีเมลก็ได้ ไม่ต้องตั้ง username แยก</p>}
         {mode !== 'forgot' && <label>รหัสผ่าน<div className="password-input"><input type={show ? 'text' : 'password'} required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /><button type="button" className="icon-button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
         {(error || storeError) && <Notice tone="error">{error || storeError}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}

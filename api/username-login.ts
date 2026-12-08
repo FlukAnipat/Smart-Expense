@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { loginName, validLoginName } from '../src/lib/login-name.js'
 
 interface Request { method?: string; headers: Record<string,string|string[]|undefined>; body?: unknown }
 interface Response { setHeader: (name:string,value:string)=>void; status:(code:number)=>Response; json:(value:unknown)=>void }
@@ -17,7 +18,7 @@ export default async function handler(req:Request,res:Response) {
       body=JSON.parse(body)
     }
     const {username,password} = (body && typeof body==='object' && !Array.isArray(body) ? body : {}) as Record<string,unknown>
-    if(typeof username!=='string' || !/^[a-z0-9][a-z0-9_.-]{2,29}$/i.test(username.trim())
+    if(!validLoginName(username)
       || typeof password!=='string' || password.length<1 || password.length>1024)
       return res.status(400).json(invalid)
     const url=process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
@@ -33,7 +34,7 @@ export default async function handler(req:Request,res:Response) {
     const limit=await admin.rpc('consume_username_login',{p_key_hash:keyHash})
     if(limit.error) return res.status(503).json({ok:false,error:'ระบบล็อกอินยังไม่พร้อม กรุณาใช้อีเมลก่อน'})
     if(limit.data!==true) { res.setHeader('Retry-After','900'); return res.status(429).json({ok:false,error:'ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 15 นาที หรือใช้อีเมล'}) }
-    const alias=await admin.from('profiles').select('user_id').eq('username',username.trim().toLowerCase()).maybeSingle()
+    const alias=await admin.from('profiles').select('user_id').eq('username',loginName(username)).maybeSingle()
     if(alias.error) return res.status(503).json({ok:false,error:'ระบบล็อกอินยังไม่พร้อม กรุณาใช้อีเมลก่อน'})
     if(!alias.data) return res.status(401).json(invalid)
     const owner=await admin.auth.admin.getUserById(alias.data.user_id)

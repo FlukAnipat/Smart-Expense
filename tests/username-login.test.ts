@@ -38,6 +38,10 @@ describe('private username login',()=>{
     expect(await call({username:'fluk',password:'incorrect'})).toEqual(unknown)
     expect(unknown.code).toBe(401)
   })
+  it('accepts display names with Thai and spaces without requiring another username',async()=>{
+    expect((await call({username:' ฟลุค  ค่าเดินทาง ',password:'password'})).code).toBe(200)
+    expect(m.eq).toHaveBeenCalledWith('username','ฟลุค ค่าเดินทาง')
+  })
   it('fails closed before resolving usernames when rate limited or unconfigured',async()=>{
     m.rpc.mockResolvedValueOnce({data:false,error:null})
     expect((await call({username:'fluk',password:'password'})).code).toBe(429)

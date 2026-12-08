@@ -80,5 +80,8 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   expect(await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))).toBe(before)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'เดบิตค่าเดินทาง', exact: true }).click()
+  await page.getByRole('heading', { name: 'ภาพรวมการเงิน', exact: true }).click()
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await page.screenshot({ path: `test-results/debit-stack-${test.info().project.name}.png`, fullPage: true })
 })

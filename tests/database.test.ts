@@ -28,6 +28,34 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
+  it('uses signup display names as login names, backfills existing accounts, and rejects duplicates', async () => {
+    await db.exec(`begin;
+      insert into auth.users(id,raw_user_meta_data) values('73000000-0000-4000-8000-000000000001','{"full_name":"Fluk"}');
+      insert into public.login_usernames(user_id,username) values('73000000-0000-4000-8000-000000000001','old.alias');`)
+    try {
+      const migration = (name: string) => readFileSync(`supabase/migrations/${name}`, 'utf8')
+        .replace(/^begin;\r?$/m, '').replace(/^commit;\r?$/m, '')
+      await db.exec(migration('202612080006_profile_username.sql'))
+      await db.exec(migration('202612080007_display_name_login.sql'))
+      await db.exec(migration('202612080007_display_name_login.sql'))
+      const rows = await db.query<{full_name:string;username:string}>(`select full_name,username from public.profiles where user_id='73000000-0000-4000-8000-000000000001'`)
+      expect(rows.rows).toEqual([{full_name:'Fluk',username:'fluk'}])
+      await db.exec(`insert into auth.users(id,raw_user_meta_data) values('73000000-0000-4000-8000-000000000002','{"full_name":"ฟลุค  ค่าเดินทาง"}');
+        set local role authenticated;
+        select set_config('request.jwt.claim.sub','73000000-0000-4000-8000-000000000002',true);`)
+      const signup = await db.query<{full_name:string;username:string}>(`select full_name,username from public.profiles`)
+      expect(signup.rows).toEqual([{full_name:'ฟลุค ค่าเดินทาง',username:'ฟลุค ค่าเดินทาง'}])
+      await db.exec(`do $$ begin
+        begin
+          perform public.set_login_username('FLUK');
+          raise exception 'FAIL: display name takeover allowed';
+        exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; end;
+      end $$;
+      select public.set_login_username('My  Travel');`)
+      const renamed = await db.query<{full_name:string;username:string}>(`select full_name,username from public.profiles`)
+      expect(renamed.rows).toEqual([{full_name:'My Travel',username:'my travel'}])
+    } finally { await db.exec('rollback;') }
+  })
   it('moves usernames into profiles, preserves old API reads, and protects the compatibility view', async () => {
     await db.exec(`begin;
       insert into auth.users(id) values('72000000-0000-4000-8000-000000000001'),('72000000-0000-4000-8000-000000000002');
