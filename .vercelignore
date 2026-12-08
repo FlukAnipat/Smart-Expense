@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-e2e
+production-test-results
 .git
 .env
 .env.*

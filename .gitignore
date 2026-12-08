@@ -32,3 +32,5 @@ playwright-report/
 .wrangler/
 coverage/
 .vercel/
+dist-e2e/
+production-test-results/

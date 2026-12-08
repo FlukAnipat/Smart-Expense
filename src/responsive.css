@@ -1,0 +1,110 @@
+/* iPhone 13 Pro first (390 × 844 CSS px), without blocking browser zoom. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+body, #root { min-height: 100vh; min-height: 100dvh; }
+.app-content, .main-content, .simple-dashboard, .panel, .auth-card, .topbar-left,
+.topbar-right, .two-columns>* { min-width: 0; }
+.main-content { width: 100%; max-width: 1600px; margin-inline: auto; }
+.panel-heading h2, .page-heading h1, .notice, .settings-details dd { overflow-wrap: anywhere; }
+.settings-details dd { min-width: 0; text-align: right; }
+.table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.modal-overlay { top: var(--dialog-offset-top,0px); bottom: auto; height: var(--dialog-viewport-height,100dvh); }
+.modal-overlay>.modal { max-height: calc(var(--dialog-viewport-height,100dvh) - 48px); }
+.card-deck-selector button { overflow: hidden; }
+
+/* Tablet portrait and small laptop windows. */
+@media (min-width:761px) and (max-width:1100px) {
+  .main-content { padding: 24px 22px 96px; }
+  .topbar { padding-inline: 18px; gap: 8px; }
+  .topbar-left { flex: 1; overflow: hidden; }
+  .breadcrumb { min-width: 0; overflow: hidden; }
+  .breadcrumb strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { flex-shrink: 0; }
+  .topbar-divider { display: none; }
+  .wallet-grid { grid-template-columns: minmax(0,1fr); }
+  .theme-options { grid-template-columns: minmax(0,1fr); }
+  .theme-option { min-height: 58px; }
+  .filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:900px) {
+  .auth-story { display: none; }
+  .auth-page { min-height: 100dvh; display: flex; justify-content: center; padding: 80px 24px 32px; }
+  .auth-card { width: 100%; max-width: 440px; }
+}
+@media (max-width:760px) {
+  html { scroll-padding-top: calc(76px + env(safe-area-inset-top)); }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px!important; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  .main-content {
+    padding: 12px max(18px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  }
+  .topbar {
+    min-height: calc(62px + env(safe-area-inset-top)); height: auto;
+    padding: env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));
+  }
+  .topbar-left { flex: 1; min-width: 0; }
+  .breadcrumb { display: flex; min-width: 0; flex: 1; }
+  .breadcrumb strong { display: block; min-width: 0; }
+  .topbar-right { flex-shrink: 0; gap: 3px; }
+  .mobile-nav {
+    padding-inline: max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav>button, .topbar .icon-button, .balance-card-tools button, .card-deck-selector button {
+    min-height: 44px; min-width: 44px;
+  }
+  .heading-actions { gap: 8px; width: 100%; }
+  .heading-actions .button { margin-left: 0; white-space: normal; }
+  .form-grid { grid-template-columns: minmax(0,1fr); }
+  .filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .panel-heading { gap: 10px; }
+  .settings-details>div { gap: 12px; align-items: flex-start; }
+  .backup-actions .button { white-space: normal; height: auto; min-height: 48px; }
+  .wallet-grid { margin-right: 0; padding-right: 0; max-width: 100%; }
+  .modal-overlay { padding: 12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left)); }
+  .modal-overlay>.modal { max-height: calc(var(--dialog-viewport-height,100dvh) - 24px); }
+  .modal-overlay.entry-overlay { padding: 0; }
+  .modal-overlay>.entry-sheet { max-height: calc(var(--dialog-viewport-height,100dvh) - env(safe-area-inset-top) - 6px); }
+  .modal-heading { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+  .entry-sheet .modal-heading { border-radius: 24px 24px 0 0; }
+  .entry-main { min-width: 0; }
+  .entry-save-row { padding-bottom: 2px; }
+  .auth-page { padding: calc(74px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); }
+  .auth-card { padding: 25px 22px; }
+}
+@media (max-width:430px) {
+  .topbar-right .connection-pill { display: none; }
+  .topbar .breadcrumb { font-size: 12px; }
+  .simple-dashboard .page-heading { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  .simple-dashboard h1 { font-size: 21px; }
+  .simple-dashboard .month-picker { margin-left: auto; max-width: 170px; }
+  .simple-dashboard .month-picker .month-input { width: 103px; }
+  .balance-card-widget .balance-card-face { padding-inline: 20px; }
+  .balance-card-widget .balance-card-rotator { height: 312px; }
+  .balance-card-widget .card-chip-row { margin-top: 16px; }
+  .balance-card-widget .card-balance-block { margin-top: 16px; }
+}
+@media (max-width:360px) {
+  .main-content { padding-left: max(12px,env(safe-area-inset-left)); padding-right: max(12px,env(safe-area-inset-right)); }
+  .simple-dashboard .page-heading { flex-direction: column; align-items: stretch; }
+  .simple-dashboard .month-picker { max-width: none; width: 100%; margin-left: 0; }
+  .simple-dashboard .month-picker .month-input { flex: 1; width: auto; }
+  .filter-grid { grid-template-columns: minmax(0,1fr); }
+  .balance-card-widget .balance-card-face { padding-inline: 16px; }
+  .auth-card { padding: 22px 18px; }
+}
+/* Landscape phones: preserve the keyboard/form area and notch clearance. */
+@media (max-height:500px) and (orientation:landscape) {
+  .app-content { margin-left: 0; width: 100%; }
+  .sidebar { width: 268px; min-width: 268px; height: 100dvh; transform: translateX(-100%); visibility: hidden; overflow-y: auto; padding-left: max(20px,env(safe-area-inset-left)); }
+  .sidebar.open { transform: translateX(0); visibility: visible; }
+  .sidebar-promo { display: none; }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; background: #10251b66; z-index: 39; }
+  .mobile-menu, .mobile-close { display: flex; }
+  .mobile-close { position: absolute; right: 8px; top: 6px; }
+  .topbar { position: sticky; top: 0; z-index: 30; min-height: 56px; padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
+  .main-content { padding-left: max(20px,env(safe-area-inset-left)); padding-right: max(20px,env(safe-area-inset-right)); }
+  .modal-overlay>.entry-sheet { width: min(620px,100%); }
+  .entry-sheet .number-pad { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .entry-sheet .category-chips button { min-height: 60px; }
+  .auth-page { padding-top: 64px; align-items: flex-start; }
+}

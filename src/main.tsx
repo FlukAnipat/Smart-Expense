@@ -9,6 +9,7 @@ import App from './App'
 import './styles.css'
 import './appearance.css'
 import './app-ui.css'
+import './responsive.css'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false }

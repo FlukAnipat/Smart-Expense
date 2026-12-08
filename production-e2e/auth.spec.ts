@@ -1,0 +1,17 @@
+import { expect, test } from '@playwright/test'
+test('production has no sample mode and cannot open finances via an old local fixture', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับกลับมา' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /ทดลอง/ })).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText('ลองใช้โหมดทดลอง')
+  await page.evaluate(() => localStorage.setItem('smart-expense-demo-v1', JSON.stringify({ accounts: [{ name: 'OLD-SAMPLE-ACCOUNT' }] })))
+  await page.goto('/?demo=true&mode=e2e#dashboard')
+  await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับกลับมา' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'บัตรยอดคงเหลือ' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /ทดลอง/ })).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText('OLD-SAMPLE-ACCOUNT')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('button', { name: 'สมัครสมาชิก', exact: true }).click()
+  await expect(page.getByLabel('ชื่อที่แสดง (ใช้เข้าสู่ระบบ)', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /ทดลอง/ })).toHaveCount(0)
+})

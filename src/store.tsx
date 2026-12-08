@@ -6,6 +6,7 @@ import { DEMO_USER, makeDemo } from './lib/demo'
 import { emptyData } from './types'
 import type { Data, Draft, Row, Table, Transaction } from './types'
 import { nextMonthly, today, validateDraft } from './lib/finance'
+import { TEST_FIXTURES } from './lib/test-fixtures'
 
 const LOCAL_KEY = 'smart-expense-demo-v1'
 const TABLES: Table[] = ['accounts', 'categories', 'transactions', 'budgets', 'recurring_transactions', 'import_logs', 'savings_goals']
@@ -151,6 +152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, demo, refresh])
   const startDemo = () => {
+    if (!TEST_FIXTURES) return
     try {
       if (!window.isSecureContext) throw new Error('กรุณาเปิดเว็บผ่าน HTTPS หรือ localhost เพื่อใช้ระบบอย่างปลอดภัย บน iPhone ให้ใช้ URL HTTPS แทน LAN HTTP')
       const raw = localStorage.getItem(LOCAL_KEY)

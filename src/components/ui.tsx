@@ -16,6 +16,22 @@ export function Modal({ title, children, onClose, wide = false, variant }: {
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
+    const viewport = window.visualViewport
+    const overlay = ref.current?.parentElement
+    if (!viewport || !overlay) return
+    const resize = () => {
+      overlay.style.setProperty('--dialog-viewport-height', `${viewport.height}px`)
+      overlay.style.setProperty('--dialog-offset-top', `${viewport.offsetTop}px`)
+    }
+    resize()
+    viewport.addEventListener('resize', resize)
+    viewport.addEventListener('scroll', resize)
+    return () => {
+      viewport.removeEventListener('resize', resize)
+      viewport.removeEventListener('scroll', resize)
+    }
+  }, [])
+  useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

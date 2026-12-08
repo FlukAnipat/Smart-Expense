@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { configured, supabase } from '../lib/supabase'
 import { Notice, Submit } from './ui'
 import { displayName, validLoginName } from '../lib/login-name'
+import { TEST_FIXTURES } from '../lib/test-fixtures'
 
 export function PasswordReset() {
   const { setRecovery } = useStore()
@@ -32,7 +33,7 @@ export default function Auth() {
   const [message, setMessage] = useState('')
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(''); setMessage('')
-    if (!supabase) { setError('ยังไม่ได้เชื่อม Supabase ดูวิธีตั้งค่าใน README หรือใช้โหมดทดลองก่อน'); return }
+    if (!supabase) { setError('ยังไม่ได้เชื่อม Supabase กรุณาตั้งค่าการเชื่อมต่อก่อนเข้าสู่ระบบ'); return }
     setBusy(true)
     try {
       if (mode === 'login') {
@@ -94,10 +95,8 @@ export default function Auth() {
         <Submit busy={busy}>{mode === 'login' ? 'เข้าสู่ระบบ' : mode === 'signup' ? 'สร้างบัญชีฟรี' : 'ส่งลิงก์ตั้งรหัสผ่าน'}</Submit>
       </form>
       <button className="text-button auth-forgot" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setError(''); setMessage('') }}>{mode === 'forgot' ? 'กลับไปเข้าสู่ระบบ' : 'ลืมรหัสผ่าน?'}</button>
-      <div className="divider"><span>หรือเริ่มสำรวจได้เลย</span></div>
-      <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>
-      <p className="fine-print">โหมดทดลองเก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น ไม่ซิงก์ข้ามอุปกรณ์ และอาจหายเมื่อล้างข้อมูลเว็บไซต์</p>
-      {!configured && <Notice>ยังไม่ได้เชื่อม Supabase — โหมดทดลองใช้งานได้ทันที ดูขั้นตอนเปิดระบบจริงใน README.md</Notice>}
+      {TEST_FIXTURES && <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>}
+      {!configured && <Notice>ยังไม่ได้เชื่อม Supabase กรุณาตั้งค่าระบบจริงตาม DEPLOY-VERCEL.md ก่อนใช้งาน</Notice>}
       <p className="privacy-note"><ShieldCheck size={14} /> ไม่เชื่อมธนาคาร · ไม่อ่านแจ้งเตือนในโทรศัพท์</p>
     </section>
   </div>
