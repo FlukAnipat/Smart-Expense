@@ -87,7 +87,7 @@ export default function Auth() {
     </section>
     <section className="auth-card">
       <span className="eyebrow">SMART EXPENSE TRACKER</span>
-      <h2>{mode === 'login' ? 'ยินดีต้อนรับกลับมา' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
+      <h2>{mode === 'login' ? 'ยินดีต้อนรับ' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
       {mode === 'forgot' && <p className="muted">รับลิงก์ตั้งรหัสผ่านใหม่ทางอีเมล</p>}
       {mode !== 'forgot' && <div className="segmented">
         <button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>เข้าสู่ระบบ</button>
@@ -95,11 +95,11 @@ export default function Auth() {
       </div>}
       <form onSubmit={submit}>
         {mode === 'signup' && <label>ชื่อที่แสดง (ใช้เข้าสู่ระบบ)<input value={name} maxLength={80} required autoComplete="username" onChange={e => setName(e.target.value)} placeholder="เช่น Fluk" /></label>}
-        <label>{mode==='login'?'ชื่อผู้ใช้หรืออีเมล':'อีเมล'}<input type={mode==='login'?'text':'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode==='login'?'username':'email'} value={email} onChange={e => setEmail(e.target.value)} placeholder={mode==='login'?'username หรือ you@example.com':'you@example.com'} /></label>
+        <label>{mode==='login'?'ชื่อผู้ใช้หรืออีเมล':'อีเมล'}<input type={mode==='login'?'text':'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode==='login'?'username':'email'} value={email} onChange={e => setEmail(e.target.value)} placeholder={mode==='login'?'username':'you@example.com'} /></label>
         {mode !== 'forgot' && <label>รหัสผ่าน<div className="password-input"><input type={show ? 'text' : 'password'} required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /><button type="button" className="icon-button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
         {(error || storeError) && <Notice tone="error">{error || storeError}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
-        <Submit busy={busy}>{mode === 'login' ? 'เข้าสู่ระบบ' : mode === 'signup' ? 'สร้างบัญชีฟรี' : 'ส่งลิงก์ตั้งรหัสผ่าน'}</Submit>
+        <Submit busy={busy} busyLabel={mode === 'login' ? 'กำลังเข้าสู่ระบบ…' : mode === 'signup' ? 'กำลังสร้างบัญชี…' : 'กำลังส่งลิงก์…'}>{mode === 'login' ? 'เข้าสู่ระบบ' : mode === 'signup' ? 'สร้างบัญชีฟรี' : 'ส่งลิงก์ตั้งรหัสผ่าน'}</Submit>
       </form>
       <button className="text-button auth-forgot" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setError(''); setMessage('') }}>{mode === 'forgot' ? 'กลับไปเข้าสู่ระบบ' : 'ลืมรหัสผ่าน?'}</button>
       {TEST_FIXTURES && <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>}

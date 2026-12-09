@@ -38,10 +38,29 @@ test('reviews bank transactions individually and in bulk without changing balanc
 })
 test('username login accepts text identifiers while recovery still requires email',async({page})=>{
   await page.goto('/')
+  await expect(page.getByRole('heading',{name:'ยินดีต้อนรับ',exact:true})).toBeVisible()
   await expect(page.getByLabel('ชื่อผู้ใช้หรืออีเมล')).toHaveAttribute('type','text')
+  await expect(page.getByLabel('ชื่อผู้ใช้หรืออีเมล')).toHaveAttribute('placeholder','username')
   await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill('fluk')
   await page.getByRole('button',{name:'ลืมรหัสผ่าน?',exact:true}).click()
   await expect(page.getByLabel('อีเมล',{exact:true})).toHaveAttribute('type','email')
+})
+test('login shows its own busy label while waiting for authentication',async({page})=>{
+  let release!:()=>void
+  const waiting=new Promise<void>(resolve=>{release=resolve})
+  await page.route('**/api/username-login',async route=>{
+    await waiting
+    await route.fulfill({status:401,json:{ok:false,error:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'}})
+  })
+  await page.goto('/')
+  await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill('test-user')
+  await page.getByLabel('รหัสผ่าน',{exact:true}).fill('test-password')
+  await page.locator('form').getByRole('button',{name:'เข้าสู่ระบบ',exact:true}).click()
+  const submitting=page.getByRole('button',{name:'กำลังเข้าสู่ระบบ…',exact:true})
+  await expect(submitting).toBeVisible()
+  await expect(submitting).toBeDisabled()
+  release()
+  await expect(page.locator('form').getByRole('button',{name:'เข้าสู่ระบบ',exact:true})).toBeEnabled()
 })
 test('signup uses one display name as the login username',async({page})=>{
   await page.goto('/')

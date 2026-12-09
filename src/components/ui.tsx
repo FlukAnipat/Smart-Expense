@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import type { ReactNode } from 'react'
-import { X, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight, TriangleAlert } from 'lucide-react'
+import { X, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight, TriangleAlert, LogOut, RefreshCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import type { Transaction } from '../types'
@@ -10,8 +10,8 @@ import SwipeTransaction from './SwipeTransaction'
 import { alertIcons } from './notifications/Notifications'
 import type { AlertTone } from './notifications/Notifications'
 
-export function Modal({ title, children, onClose, wide = false, variant }: {
-  title: string; children: ReactNode; onClose: () => void; wide?: boolean; variant?: 'entry'
+export function Modal({ title, children, onClose, wide = false, variant, headingIcon, descriptionId }: {
+  title: string; children: ReactNode; onClose: () => void; wide?: boolean; variant?: 'entry' | 'confirmation'; headingIcon?: ReactNode; descriptionId?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -54,8 +54,8 @@ export function Modal({ title, children, onClose, wide = false, variant }: {
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', key); previous?.focus() }
   }, [])
   return createPortal(<div className={`modal-overlay ${variant === 'entry' ? 'entry-overlay' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className={`modal ${wide ? 'modal-wide' : ''} ${variant === 'entry' ? 'entry-sheet' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
-      <div className="modal-heading"><h2 id={titleId}>{title}</h2><button className="icon-button" aria-label="ปิดหน้าต่าง" onClick={onClose}><X size={20} /></button></div>
+    <div className={`modal ${wide ? 'modal-wide' : ''} ${variant === 'entry' ? 'entry-sheet' : ''} ${variant === 'confirmation' ? 'confirmation-dialog' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} tabIndex={-1} ref={ref}>
+      <div className="modal-heading">{headingIcon}<h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="ปิดหน้าต่าง" onClick={onClose}><X size={20} /></button></div>
       {children}
     </div>
   </div>, document.body)
@@ -64,8 +64,8 @@ export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?
   const Icon = alertIcons[tone]
   return <div className={`notice ${tone}`} role={tone === 'error' ? 'alert' : 'status'} aria-atomic="true"><Icon className="notice-icon" size={18} aria-hidden="true" /><div className="notice-content">{children}</div></div>
 }
-export function Submit({ children, busy }: { children: ReactNode; busy: boolean }) {
-  return <button type="submit" className="button primary" disabled={busy}>{busy && <LoaderCircle className="spin" size={17} />}{busy ? 'กำลังบันทึก…' : children}</button>
+export function Submit({ children, busy, busyLabel = 'กำลังบันทึก…' }: { children: ReactNode; busy: boolean; busyLabel?: string }) {
+  return <button type="submit" className="button primary" disabled={busy} aria-busy={busy}>{busy && <LoaderCircle className="spin" size={17} />}{busy ? busyLabel : children}</button>
 }
 export function Empty({ title = 'ยังไม่มีรายการ', detail = 'เริ่มบันทึกรายการแรก แล้วดูภาพรวมการเงินของคุณได้ที่นี่', action }: {
   title?: string; detail?: string; action?: ReactNode
@@ -78,19 +78,20 @@ export function ConfirmDelete({ title, onConfirm, onClose, actionLabel = 'ลบ
   return <ConfirmAction title={dialogTitle} actionLabel={actionLabel} destructive onConfirm={onConfirm} onClose={onClose}
     description={description ?? <>ต้องการลบ “{title}” หรือไม่?<small>การลบนี้ไม่สามารถย้อนกลับได้</small></>} />
 }
-export function ConfirmAction({ title, description, actionLabel, onConfirm, onClose, destructive = false }: {
-  title: string; description: ReactNode; actionLabel: string; onConfirm: () => Promise<void>; onClose: () => void; destructive?: boolean
+export function ConfirmAction({ title, description, actionLabel, onConfirm, onClose, destructive = false, intent = 'warning' }: {
+  title: string; description: ReactNode; actionLabel: string; onConfirm: () => Promise<void>; onClose: () => void; destructive?: boolean; intent?: 'warning' | 'logout' | 'update'
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
-  const Icon = destructive ? Trash2 : TriangleAlert
-  return <Modal title={title} onClose={() => { if (!lock.current) onClose() }}>
-    <div className={`confirmation-symbol ${destructive ? '' : 'confirmation-warning'}`}><Icon size={25} aria-hidden="true" /></div>
-    <p className="confirmation-description">{description}</p>
+  const descriptionId = useId()
+  const Icon = destructive ? Trash2 : intent === 'logout' ? LogOut : intent === 'update' ? RefreshCw : TriangleAlert
+  return <Modal title={title} variant="confirmation" descriptionId={descriptionId} onClose={() => { if (!lock.current) onClose() }}
+    headingIcon={<span className={`confirmation-symbol confirmation-${destructive ? 'danger' : intent}`}><Icon size={22} aria-hidden="true" /></span>}>
+    <p className="confirmation-description" id={descriptionId}>{description}</p>
     {error && <Notice tone="error">{error}</Notice>}
-    <div className="form-actions"><button className="button secondary" disabled={busy} onClick={onClose}>ยกเลิก</button>
-      <button className={`button ${destructive ? 'danger' : 'primary'}`} disabled={busy} onClick={async () => {
+    <div className="form-actions confirmation-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>ยกเลิก</button>
+      <button type="button" className={`button ${destructive ? 'danger' : 'primary'}`} disabled={busy} onClick={async () => {
         if (lock.current) return
         lock.current = true
         setBusy(true); setError('')

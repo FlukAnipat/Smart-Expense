@@ -146,10 +146,10 @@ export default function App() {
     </div>
     <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button className={page === 'wallets' ? 'active' : ''} onClick={() => navigate('wallets')}><Wallet size={21} /><span>บัญชี</span></button></nav>
     <button className="desktop-quick-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><Plus size={24} /><span>เพิ่มรายการ</span></button>
-    {confirmLogout && <ConfirmAction title="ยืนยันการออกจากระบบ" actionLabel="ออกจากระบบ"
-      description="ต้องการออกจากระบบหรือไม่? ข้อมูลที่บันทึกแล้วจะไม่ถูกลบ และต้องเข้าสู่ระบบอีกครั้งเพื่อใช้งาน"
+    {confirmLogout && <ConfirmAction title="ยืนยันการออกจากระบบ" actionLabel="ออกจากระบบ" intent="logout"
+      description={<>คุณต้องเข้าสู่ระบบอีกครั้งเพื่อใช้งาน<small>ข้อมูลที่บันทึกแล้วจะไม่ถูกลบ</small></>}
       onClose={() => setConfirmLogout(false)} onConfirm={performLogout} />}
-    {confirmUpdate && <ConfirmAction title="ยืนยันการอัปเดตแอป" actionLabel="อัปเดตและโหลดใหม่"
+    {confirmUpdate && <ConfirmAction title="ยืนยันการอัปเดตแอป" actionLabel="อัปเดตและโหลดใหม่" intent="update"
       description="แอปจะโหลดหน้าใหม่ ข้อมูลที่ยังไม่ได้กดบันทึกอาจหาย กรุณาบันทึกงานก่อนดำเนินการ"
       onClose={() => setConfirmUpdate(false)} onConfirm={async () => { window.dispatchEvent(new Event('pwa-apply')) }} />}
     {form && <TransactionForm transaction={form === 'new' ? undefined : form} initial={form === 'new' && entryAccount ? { account_id: entryAccount } : undefined} onClose={() => setForm(null)} />}
