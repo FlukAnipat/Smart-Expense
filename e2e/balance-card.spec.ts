@@ -110,6 +110,47 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   await page.screenshot({ path: `test-results/debit-stack-${test.info().project.name}.png`, fullPage: true })
 })
 
+test('tapping the card cycles accounts, queues rapid taps and ignores a scroll gesture', async ({ page }) => {
+  await page.evaluate(() => {
+    const key = 'smart-expense-demo-v1'
+    const data = JSON.parse(localStorage.getItem(key)!)
+    const bank = data.accounts.find((a: { type: string }) => a.type === 'bank')
+    data.accounts.push({ ...bank, id: crypto.randomUUID(), name: 'บัตรที่สอง', initial_balance: 1000 })
+    localStorage.setItem(key, JSON.stringify(data))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
+  const scene = page.locator('.balance-3d-scene')
+  await expect(scene).toHaveAttribute('role', 'button')
+  const original = await page.locator('.card-balance-label').textContent()
+  const before = await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))
+  await scene.dispatchEvent('pointerdown', { clientX: 100, clientY: 200, pointerType: 'touch' })
+  await scene.dispatchEvent('pointermove', { clientX: 102, clientY: 260, pointerType: 'touch' })
+  await scene.dispatchEvent('click', { detail: 1 })
+  await expect(page.locator('.card-balance-label')).toHaveText(original!)
+  await scene.click()
+  await expect(page.locator('.card-balance-label')).toHaveText('บัตรที่สอง')
+  await page.locator('.balance-card-rotator').evaluate(el => el.getAnimations().forEach(animation => {
+    animation.pause(); animation.currentTime = 200
+  }))
+  // The second tap must not remount/restart the card currently in flight.
+  await scene.dispatchEvent('click', { detail: 0 })
+  await expect(page.locator('.card-balance-label')).toHaveText('บัตรที่สอง')
+  await page.locator('.balance-card-rotator').evaluate(el => el.getAnimations().forEach(animation => animation.play()))
+  await expect(page.locator('.card-balance-label')).toHaveText(original!)
+  await expect(scene).toHaveAttribute('data-shuffling', 'false')
+  await scene.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.card-balance-label')).toHaveText('บัตรที่สอง')
+  await expect(scene).toHaveAttribute('data-shuffling', 'false')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await scene.click()
+  await expect(page.locator('.card-balance-label')).toHaveText(original!)
+  await expect(page.locator('.card-shuffle-outgoing')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))).toBe(before)
+})
+
 test('recent transactions and view-all follow the selected card, including empty accounts', async ({ page }) => {
   const card = page.getByRole('region', { name: 'บัตรยอดคงเหลือ' })
   const feed = page.getByRole('region', { name: 'รายการล่าสุดของบัตรที่เลือก' })
@@ -142,6 +183,8 @@ test('recent transactions and view-all follow the selected card, including empty
   await expect(feed.locator('.transaction-row')).toHaveCount(5)
   await expect(feed).not.toContainText('ค่าเดินทางบัตรแยกเท่านั้น')
   await card.getByRole('button', { name: 'เปิดบัตร เดบิตเดินทางแยก', exact: true }).click()
+  await expect(card.locator('.card-balance-label')).toHaveText('เดบิตเดินทางแยก')
+  await expect(feed).toContainText('ค่าเดินทางบัตรแยกเท่านั้น')
   await feed.getByRole('button', { name: 'ดูทั้งหมด', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('รายการรับ–จ่าย')
   await expect(page.locator('.transaction-row')).toHaveCount(1)

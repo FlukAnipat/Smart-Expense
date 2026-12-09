@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test'
+import { dismissLaunchEntry } from './helpers'
+
+test('mobile login has a compact brand header and usable light and dark forms', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.auth-mobile-brand')).toBeVisible()
+  await expect(page.locator('.auth-mobile-features')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับ', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/mobile-login-light-${test.info().project.name}.png`, fullPage: true })
+  await page.getByRole('button', { name: 'เปลี่ยนเป็นโหมดมืด', exact: true }).click()
+  await page.screenshot({ path: `test-results/mobile-login-dark-${test.info().project.name}.png`, fullPage: true })
+  await page.getByLabel('ชื่อผู้ใช้หรืออีเมล').fill('test-user')
+  await page.getByRole('button', { name: 'สมัครสมาชิก', exact: true }).click()
+  await expect(page.getByLabel('ชื่อที่แสดง (ใช้เข้าสู่ระบบ)')).toBeVisible()
+  await page.getByRole('button', { name: 'ลืมรหัสผ่าน?', exact: true }).click()
+  await expect(page.getByLabel('อีเมล', { exact: true })).toBeVisible()
+})
+
+test('note and amount input hide custom keypad and save stays outside the scrolling fields', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  await dismissLaunchEntry(page)
+  await page.getByRole('button', { name: 'เพิ่มรายการใหม่', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'เพิ่มรายการ', exact: true })
+  const keypad = dialog.getByRole('group', { name: 'แป้นตัวเลข' })
+  await expect(keypad).toBeVisible()
+  await dialog.getByLabel('จำนวนเงิน', { exact: true }).fill('120')
+  await expect(keypad).toHaveCount(0)
+  await dialog.getByRole('heading', { name: 'เพิ่มรายการ', exact: true }).click()
+  await expect(keypad).toBeVisible()
+  await dialog.getByRole('button', { name: /โน้ต \/ วันที่/ }).click()
+  const note = dialog.getByLabel('รายละเอียด / หมายเหตุ')
+  await note.fill('ทดสอบแป้นพิมพ์มือถือ')
+  await expect(keypad).toHaveCount(0)
+  // Browser emulation does not open the iOS keyboard; reduce the visible area.
+  await page.setViewportSize({ width: 390, height: 420 })
+  await note.scrollIntoViewIfNeeded()
+  const save = dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true })
+  await expect(save).toBeVisible()
+  const fieldBox = (await note.boundingBox())!
+  const saveBox = (await save.boundingBox())!
+  expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(saveBox.y)
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(420)
+  await page.screenshot({ path: `test-results/mobile-note-compact-${test.info().project.name}.png` })
+  await save.click()
+  await expect(dialog).not.toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.some((t: { note: string }) => t.note === 'ทดสอบแป้นพิมพ์มือถือ'))).toBe(true)
+})

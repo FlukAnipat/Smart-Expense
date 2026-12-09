@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Wallet, ArrowRight, ShieldCheck, Smartphone, ChartNoAxesCombined, Eye, EyeOff } from 'lucide-react'
+import { Wallet, ArrowRight, ShieldCheck, Smartphone, ChartNoAxesCombined, Eye, EyeOff, PiggyBank } from 'lucide-react'
 import { useStore } from '../store'
 import { configured, supabase } from '../lib/supabase'
 import { Notice, Submit } from './ui'
 import { displayName, validLoginName } from '../lib/login-name'
 import { TEST_FIXTURES } from '../lib/test-fixtures'
 import { useNotifications } from './notifications/Notifications'
+import './Auth.css'
 
 export function PasswordReset() {
   const { notify } = useNotifications()
@@ -76,7 +77,16 @@ export default function Auth() {
       setError(msg.includes('Invalid login') ? 'ชื่อผู้ใช้ อีเมล หรือรหัสผ่านไม่ถูกต้อง' : msg.includes('Email not confirmed') ? 'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ' : msg.includes('JSON') ? 'ระบบล็อกอิน username ยังไม่พร้อม กรุณาใช้อีเมลก่อน' : msg)
     } finally { setBusy(false) }
   }
-  return <div className="auth-page">
+  return <div className="auth-page auth-screen">
+    <header className="auth-mobile-intro">
+      <a className="auth-mobile-brand" href="/" aria-label="Smart Expense หน้าหลัก"><span className="auth-mobile-mark"><Wallet size={23} aria-hidden="true" /></span><span>smart<span className="auth-brand-light">expense</span><small>พื้นที่ส่วนตัวสำหรับการเงินของคุณ</small></span></a>
+      <p className="auth-mobile-tagline">ดูแลเงินวันนี้<br /><span>ให้ทุกวันคล่องตัวกว่าเดิม</span></p>
+      <div className="auth-mobile-features" aria-label="ฟีเจอร์หลัก">
+        <span><Wallet size={17} aria-hidden="true" />บันทึกรายรับ–รายจ่าย</span>
+        <span><PiggyBank size={17} aria-hidden="true" />วางงบประมาณ</span>
+        <span><ChartNoAxesCombined size={17} aria-hidden="true" />ดูภาพรวม</span>
+      </div>
+    </header>
     <section className="auth-story">
       <a className="brand" href="/"><span className="brand-icon"><Wallet size={25} /></span><span>smart<span className="brand-light">expense</span><small>YOUR EVERYDAY MONEY COMPANION</small></span></a>
       <span className="eyebrow">น้อยขั้นตอน · มากความเข้าใจ</span>
@@ -105,5 +115,6 @@ export default function Auth() {
       {TEST_FIXTURES && <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>}
       {!configured && <Notice>ยังไม่ได้เชื่อม Supabase กรุณาตั้งค่าระบบจริงตาม DEPLOY-VERCEL.md ก่อนใช้งาน</Notice>}
     </section>
+    <p className="auth-mobile-install"><Smartphone size={16} aria-hidden="true" /><span>เพิ่มไปยังหน้าจอโฮม เพื่อเปิดใช้งานได้สะดวก</span></p>
   </div>
 }

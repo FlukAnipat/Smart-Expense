@@ -32,40 +32,32 @@
 }
 .balance-card-float, .balance-card-tilt, .balance-card-rotator { transform-style: preserve-3d; width: 100%; }
 .balance-card-float { animation: balance-idle 8s ease-in-out infinite; }
-.balance-card-tilt { transform: rotateX(var(--rotate-x)) rotateY(var(--rotate-y)); transition: transform 180ms ease-out; }
+.balance-card-tilt { position: relative; transform: rotateX(var(--rotate-x)) rotateY(var(--rotate-y)); transition: transform 180ms ease-out; }
 .balance-card-rotator { position: relative; height: clamp(326px,42vw,356px); }
 /* Animate a separate layer so switching does not fight pointer tilt or idle motion.
    No opacity/filter on 3D parents: Safari must retain the card's raised details. */
-.balance-card-rotator.card-switch { --switch-side: 1; animation: debit-card-arrive 1000ms cubic-bezier(.25,.46,.3,1) both; }
+.balance-card-rotator.card-switch { --switch-side: 1; animation: debit-card-arrive 1000ms cubic-bezier(.22,.61,.36,1) both; }
 .balance-card-rotator.card-switch-previous { --switch-side: -1; }
 .card-switch .card-reflection { overflow: hidden; }
 .card-switch .card-reflection::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(110deg,transparent 20%,#ffffff03 36%,#ffffff1a 49%,#ffffff08 56%,transparent 76%); animation: debit-card-sheen 1200ms cubic-bezier(.2,.5,.3,1) both; }
-.card-switch .balance-card-front { animation: debit-card-shadow 1000ms ease-out both; }
 .shuffle-next { --shuffle-side: 1; }.shuffle-previous { --shuffle-side: -1; }
-.card-stack-settle { animation: debit-stack-settle 1000ms cubic-bezier(.25,.46,.3,1) both; }
-.card-shuffle-outgoing { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: debit-card-depart 1000ms cubic-bezier(.25,.46,.3,1) both; }
+.balance-3d-scene[data-shuffling="true"] .balance-card-float { animation-play-state: paused; }
+.balance-3d-scene[data-shuffling="true"] .balance-card-rotator { will-change: transform; }
+.balance-3d-scene[data-shuffling="true"] .card-shuffle-outgoing { will-change: transform, opacity; }
+.balance-3d-scene[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.balance-3d-scene[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 24px; }
+.card-shuffle-outgoing { position: absolute; inset: 0; z-index: 4; transform-style: preserve-3d; pointer-events: none; animation: debit-card-depart 1000ms cubic-bezier(.22,.61,.36,1) both; }
 .card-departing-face { background: radial-gradient(ellipse at 3% 0%,#ffffff0e,transparent 50%),linear-gradient(115deg,var(--card-start),var(--card-end) 75%); }
 .departing-name { font-size: 12px; color: #d6e0d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.departing-balance { font-size: clamp(30px,4.8vw,43px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.25; color: #fff9e9; }
-.departing-account { font-size: 8px; color: #d3dccf; letter-spacing: 1.5px; }
 @keyframes debit-card-arrive {
-  0% { transform: translate3d(0,0,-85px) rotateY(0) scale(.94); }
-  38% { transform: translate3d(calc(var(--switch-side) * 16%),0,-35px) rotateY(calc(var(--switch-side) * -7deg)) scale(.96); }
-  70% { transform: translate3d(calc(var(--switch-side) * 5%),0,6px) rotateY(calc(var(--switch-side) * -2deg)) scale(.99); }
-  100% { transform: translate3d(0,0,0) rotateY(0) scale(1); }
+  from { transform: translate3d(calc(var(--switch-side) * 18%),0,-35px) rotateY(calc(var(--switch-side) * -4deg)) scale(.965); }
+  to { transform: translate3d(0,0,0) rotateY(0) scale(1); }
 }
 @keyframes debit-card-depart {
   0% { transform: translate3d(0,0,0) rotateY(0) scale(1); opacity: 1; }
-  38% { transform: translate3d(calc(var(--shuffle-side) * -20%),0,15px) rotateY(calc(var(--shuffle-side) * 7deg)) scale(.98); opacity: 1; }
-  65% { transform: translate3d(calc(var(--shuffle-side) * -10%),0,-80px) rotateY(calc(var(--shuffle-side) * 3deg)) scale(.93); opacity: .25; }
-  100% { transform: translate3d(0,0,-110px) rotateY(0) scale(.9); opacity: 0; }
+  100% { transform: translate3d(calc(var(--shuffle-side) * -22%),0,-45px) rotateY(calc(var(--shuffle-side) * 4deg)) scale(.965); opacity: 0; }
 }
 @keyframes debit-card-sheen { 0%,12% { transform: translateX(-110%); opacity: 0; } 40% { opacity: .65; } 100% { transform: translateX(110%); opacity: 0; } }
-@keyframes debit-stack-settle { 0%,100% { transform: translateX(0) scale(1); } 38% { transform: translateX(calc(var(--shuffle-side) * -7px)) scale(.99); } }
-@keyframes debit-card-shadow {
-  0%,34% { box-shadow: 0 36px 55px -24px #061e1b66,0 12px 24px -12px #061e1b44,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #00000026; }
-  100% { box-shadow: 0 26px 45px -22px #061e1b80,0 8px 18px -12px #061e1b66,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #00000026; }
-}
 .balance-card-face {
   position: absolute; inset: 0; border-radius: 24px; padding: 25px 30px 22px;
   background: var(--card-end,#153630); color: #f6f2e9; border: 1px solid color-mix(in srgb,var(--card-edge) 50%,transparent);
@@ -93,7 +85,7 @@
 .card-private-label { color: #d2dcca; margin-left: auto; font-size: 7px; letter-spacing: 1.5px; }
 .card-balance-block { margin-top: 19px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .card-balance-label { font-size: 12px; color: #d6e0d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-balance-value { font-size: clamp(30px,4.8vw,43px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.25; color: #fff9e9; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-shadow: 0 2px 8px #071e1850; }
+.card-balance-value,.departing-balance { font-size: clamp(30px,4.8vw,43px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.25; color: #fff9e9; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-shadow: 0 2px 8px #071e1850; }
 .card-balance-date { font-size: 9px; color: #c3d2c7; margin-top: 3px; }
 .card-month-totals { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 17px 0 12px; }
 .card-month-totals>span { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #e4e9dc; }.card-month-totals b { margin-left: 4px; font-size: 11px; font-weight: 500; }
@@ -101,7 +93,7 @@
 .card-footer-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 11px; border-top: 1px solid #d5e4d51a; }
 .card-owner { color: #e0e5d7; text-transform: uppercase; letter-spacing: 1.4px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 58%; }
 .card-owner small { display: block; font-size: 6px; letter-spacing: 2px; color: #b5c7bc; margin-bottom: 5px; }
-.card-account-mark { text-align: right; flex-shrink: 0; }.card-account-mark small { display: block; font-size: 8px; color: #d3dccf; margin-bottom: 4px; }.card-account-mark>span { font-size: 7px; letter-spacing: 1.8px; color: #b9cabb; }
+.card-account-mark,.departing-account { text-align: right; flex-shrink: 0; }.card-account-mark small,.departing-account small { display: block; font-size: 8px; color: #d3dccf; margin-bottom: 4px; }.card-account-mark>span,.departing-account>span { font-size: 7px; letter-spacing: 1.8px; color: #b9cabb; }
 .card-deck-selector { display: flex; gap: 7px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding: 12px 3px 5px; margin-top: 4px; scrollbar-width: thin; }
 .card-deck-selector button { display: flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 40px; max-width: 230px; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); font-size: 11px; white-space: nowrap; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
 .card-deck-selector button[aria-pressed="true"] { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: 0 3px 8px #00000006; }
@@ -128,7 +120,7 @@
   .peek-caption>span { display: none; }.card-deck-heading h2 { gap: 5px; font-size: 12px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .balance-card-rotator.card-switch,.card-switch .card-reflection::after,.card-switch .balance-card-front,.card-stack-settle { animation: none!important; }
+  .balance-card-rotator.card-switch,.card-switch .card-reflection::after { animation: none!important; }
   .card-shuffle-outgoing { display: none; animation: none!important; }
   .card-deck-selector button { transition: none!important; }
   .balance-card-float { animation: none!important; transform: none!important; }

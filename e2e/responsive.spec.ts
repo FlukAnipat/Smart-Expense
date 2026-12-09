@@ -8,7 +8,7 @@ for (const [name, width, height] of [
   test(`${name}: all pages fit, fields are usable, entry dialog stays in viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับกลับมา' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับ', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (width <= 760) await expect(page.getByLabel('ชื่อผู้ใช้หรืออีเมล')).toHaveCSS('font-size', '16px')
     await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
