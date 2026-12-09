@@ -54,6 +54,15 @@ describe('PostgreSQL schema and tenant isolation', () => {
       select public.set_login_username('My  Travel');`)
       const renamed = await db.query<{full_name:string;username:string}>(`select full_name,username from public.profiles`)
       expect(renamed.rows).toEqual([{full_name:'My Travel',username:'my travel'}])
+      await db.exec('reset role;')
+      const cleanup=readFileSync('supabase/cleanup/remove_legacy_login_view.sql','utf8')
+        .replace(/^begin;\r?$/m,'').replace(/^commit;\r?$/m,'')
+      await db.exec(cleanup)
+      await db.exec(cleanup)
+      const legacy=await db.query<{name:string|null}>(`select to_regclass('public.login_usernames')::text as name`)
+      expect(legacy.rows[0].name).toBeNull()
+      const preserved=await db.query<{username:string}>(`select username from public.profiles where user_id='73000000-0000-4000-8000-000000000002'`)
+      expect(preserved.rows[0].username).toBe('my travel')
     } finally { await db.exec('rollback;') }
   })
   it('moves usernames into profiles, preserves old API reads, and protects the compatibility view', async () => {

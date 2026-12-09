@@ -1,0 +1,28 @@
+.reports-page { max-width: 1400px; margin-inline: auto; }
+.report-calendar .panel-heading h2 { display: flex; align-items: center; gap: 9px; }
+.report-calendar .panel-heading p { color: var(--muted); font-size: 12px; margin-top: 7px; }
+.calendar-legend { display: flex; gap: 14px; font-size: 11px; }
+.report-calendar-layout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(260px,1fr); gap: 26px; align-items: start; }
+.calendar-weekdays,.calendar-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+.calendar-weekdays { padding-bottom: 10px; }.calendar-weekdays span { font-size: 11px; color: var(--muted); text-align: center; padding: 6px 0; }
+.calendar-day { display: flex; flex-direction: column; gap: 5px; min-width: 0; min-height: 92px; padding: 9px 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-align: center; align-items: center; }
+.calendar-day.has-transactions { background: var(--surface-muted); }.calendar-day[aria-pressed="true"] { border: 2px solid var(--accent); padding: 8px 4px; background: var(--accent-soft); }
+.calendar-day:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.calendar-day-number { font-size: 13px; font-weight: 500; min-width: 23px; }.is-today .calendar-day-number { border-radius: 20px; background: var(--primary-bg); color: var(--primary-text); }
+.calendar-day-amounts { display: flex; flex-direction: column; font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }.calendar-no-activity { color: var(--muted); font-size: 14px; }
+.calendar-footnote { font-size: 10px; color: var(--muted); margin-top: 12px; }
+.calendar-detail { background: var(--surface-muted); border-radius: 16px; padding: 20px; min-width: 0; }
+.calendar-detail-heading>span { font-size: 10px; color: var(--muted); }.calendar-detail-heading h3 { font-size: 17px; margin: 6px 0; }.calendar-detail-heading small { color: var(--muted); font-size: 11px; }
+.calendar-day-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 20px 0 14px; }.calendar-day-summary>span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }.calendar-day-summary strong { width: 100%; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.calendar-net { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-block: 1px solid var(--border); font-size: 12px; }.calendar-net strong { font-size: 15px; }
+.calendar-transaction { display: flex; gap: 9px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }.calendar-transaction-icon { color: var(--muted); flex-shrink: 0; }.calendar-transaction>div { flex: 1; min-width: 0; }.calendar-transaction strong { display: block; font-size: 12px; overflow-wrap: anywhere; font-weight: 500; }.calendar-transaction small { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; line-height: 1.7; }.calendar-transaction>b { font-size: 12px; flex-shrink: 0; }
+.calendar-empty { padding: 28px 0; text-align: center; color: var(--muted); font-size: 13px; line-height: 2; }.calendar-empty small { font-size: 11px; }
+.report-history summary { cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; }.report-history summary span { font-size: 11px; font-weight: 400; color: var(--muted); }.report-history[open] summary { margin-bottom: 16px; }
+@media(max-width:1100px) { .report-calendar-layout { grid-template-columns: minmax(0,1fr); gap: 18px; } }
+@media(max-width:760px) {
+  .report-calendar .panel-heading { gap: 12px; }.calendar-legend { font-size: 10px; }
+  .calendar-weekdays,.calendar-days { gap: 3px; }.calendar-day { min-height: 76px; border-radius: 8px; padding: 8px 2px; }.calendar-day[aria-pressed="true"] { padding: 7px 1px; }.calendar-day-number { font-size: 12px; }.calendar-day-amounts { font-size: 9px; letter-spacing: -.3px; }
+  .calendar-detail { padding: 16px; }.calendar-transaction>b { font-size: 11px; }
+  .report-history summary { flex-wrap: wrap; font-size: 13px; }
+}
+@media(max-width:360px) { .calendar-day-amounts { font-size: 8px; }.calendar-day { min-height: 70px; }.calendar-transaction { flex-wrap: wrap; }.calendar-transaction>b { margin-left: 27px; } }

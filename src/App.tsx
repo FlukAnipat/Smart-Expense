@@ -43,7 +43,7 @@ function getTransactionAccount() {
   return getPage() === 'transactions' ? new URLSearchParams(location.hash.split('?')[1] ?? '').get('account') ?? '' : ''
 }
 export default function App() {
-  const { data, demo, session, ready, error, online, loading, logout, refresh, recovery } = useStore()
+  const { data, demo, session, ready, error, online, loading, logout, refresh, recovery, profileName } = useStore()
   const [page, setPage] = useState(getPage)
   const [menu, setMenu] = useState(false)
   const [month, setMonth] = useState(currentMonth())
@@ -104,7 +104,7 @@ export default function App() {
   if (recovery) return <><ThemeToggle floating /><PasswordReset /></>
   if (!demo && !session) return <><ThemeToggle floating /><Auth /></>
   const active = NAV.find(n => n.id === page)!
-  const userName = demo ? 'ผู้ใช้โหมดทดลอง' : String(session?.user.user_metadata.full_name || 'บัญชีส่วนตัว')
+  const userName = demo ? 'ผู้ใช้โหมดทดลอง' : profileName || 'บัญชีส่วนตัว'
   return <div className="app-shell">
     <a className="skip-link" href="#main">ข้ามไปเนื้อหา</a>
     {menu && <button className="sidebar-backdrop" aria-label="ปิดเมนู" onClick={() => setMenu(false)} />}

@@ -1,0 +1,17 @@
+import { expect, test } from '@playwright/test'
+test('calendar selects exact daily transactions and retains yearly summary', async ({ page }) => {
+  await page.goto('/#reports')
+  await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
+  const calendar = page.getByRole('region', { name: 'ปฏิทินรับจ่าย', exact: true })
+  await expect(calendar).toBeVisible()
+  await calendar.locator('.calendar-day').first().click()
+  await expect(calendar.locator('.calendar-detail')).toContainText('เงินเดือนเดือนนี้')
+  await expect(calendar.locator('.calendar-detail')).toContainText('ค่าเช่าห้อง')
+  await calendar.locator('.calendar-day').last().click()
+  await expect(calendar.locator('.calendar-detail')).not.toContainText('เงินเดือนเดือนนี้')
+  await page.getByText('สรุปย้อนหลัง 12 เดือน', { exact: false }).click()
+  await expect(page.locator('.report-history tbody tr')).toHaveCount(12)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await calendar.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `test-results/calendar-${test.info().project.name}.png`, fullPage: true })
+})

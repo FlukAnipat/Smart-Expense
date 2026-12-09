@@ -12,6 +12,7 @@ const LOCAL_KEY = 'smart-expense-demo-v1'
 const TABLES: Table[] = ['accounts', 'categories', 'transactions', 'budgets', 'recurring_transactions', 'import_logs', 'savings_goals']
 type Change = Record<string, unknown>
 interface Store {
+  profileName: string | null
   data: Data
   session: Session | null
   demo: boolean
@@ -51,6 +52,7 @@ function friendlyError(error: unknown): string {
   return raw.message ?? 'เกิดข้อผิดพลาด กรุณาลองใหม่'
 }
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const [profileName, setProfileName] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [demo, setDemo] = useState(false)
   const [data, setData] = useState<Data>(emptyData)
@@ -68,7 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const userId = demo ? DEMO_USER : session?.user.id
   const identityRef = useRef(userId)
   identityRef.current = userId
-  useEffect(() => { setDeleted(null) }, [userId])
+  useEffect(() => { setDeleted(null); setProfileName(null) }, [userId])
   const commitLocal = (next: Data) => {
     // Persist first: quota/private-mode failures must not be reported as a saved transaction.
     localStorage.setItem(LOCAL_KEY, JSON.stringify(next))
@@ -101,6 +103,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const token = ++generation.current
     setLoading(true)
     try {
+      const {data:profile,error:profileError}=await supabase.from('profiles').select('full_name').eq('user_id',userId).single()
+      if(profileError) throw profileError
       const results = await Promise.all(TABLES.map(async table => {
         // Paginate: Supabase's default 1,000-row limit must not silently truncate financial totals.
         const all: unknown[] = []
@@ -114,6 +118,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return [table, all] as const
       }))
       if (token !== generation.current || identityRef.current !== userId) return
+      setProfileName(profile.full_name)
       setData(Object.fromEntries(results) as unknown as Data)
       setError('')
     } catch (e) {
@@ -319,7 +324,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     generation.current++; setDemo(false); setData(emptyData()); setLoading(false); setError(''); setDeleted(null)
   }
   return <Context.Provider value={{
-    data, session, demo, ready, loading, busy, error, online, recovery, setRecovery,
+    data, session, demo, ready, loading, busy, error, online, recovery, setRecovery, profileName,
     startDemo, logout, refresh, save, remove, addTransactions, runRecurring,
     deleted, deleteTransaction, undoDelete, dismissUndo: () => setDeleted(null), reviewTransactions,
   }}>{children}</Context.Provider>

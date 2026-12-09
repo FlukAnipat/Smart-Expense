@@ -12,6 +12,7 @@ import { GoalsShortcut } from './Goals'
 import { pendingReview } from '../lib/review'
 import './Review.css'
 import { debitCards } from '../lib/wallet-cards'
+import ReportCalendar from '../components/ReportCalendar'
 
 export function Stats({ rows, all = false }: { rows: Transaction[]; all?: boolean }) {
   const { data } = useStore()
@@ -42,13 +43,13 @@ export function Dashboard({ onAdd, onEdit, navigate, month, setMonth, selectedAc
   onAdd: (accountId?: string) => void; onEdit: (t: Transaction) => void; navigate: (page: string, accountId?: string) => void; month: string; setMonth: (m: string) => void
   selectedAccountId: string; onSelectAccount: (id: string) => void
 }) {
-  const { data, demo, session } = useStore()
+  const { data, demo, session, profileName } = useStore()
   const rows = data.transactions.filter(t => t.date.startsWith(month))
   const cards = debitCards(data.accounts, data.transactions, month, today())
   const selectedCard = cards.find(card => card.id === selectedAccountId) ?? cards[0]
   const latest = selectedCard ? rows.filter(t => t.account_id === selectedCard.id)
     .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 5) : []
-  const name = demo ? 'คุณ' : String(session?.user.user_metadata.full_name || session?.user.email?.split('@')[0] || 'คุณ').slice(0, 80)
+  const name = demo ? 'คุณ' : String(profileName || session?.user.email?.split('@')[0] || 'คุณ').slice(0, 80)
   const budgets = data.budgets.filter(b => b.month.startsWith(month))
   const limit = sum(budgets.map(b => b.amount))
   const budgetSpent = sum(rows.filter(t => t.type === 'expense' && budgets.some(b => b.category_id === t.category_id)).map(t => t.amount))
@@ -114,17 +115,18 @@ export function Reports({ month, setMonth }: { month: string; setMonth: (m: stri
   const [group, setGroup] = useState<'day' | 'week'>('day')
   const rows = data.transactions.filter(t => t.date.startsWith(month))
   const income = total(rows, 'income'), expense = total(rows, 'expense')
-  return <>
+  return <div className="reports-page">
     <div className="page-heading"><div><span className="eyebrow">SEE THE BIGGER PICTURE</span><h1>รายงานและวิเคราะห์</h1><p>เข้าใจพฤติกรรมการเงิน เพื่อวางแผนวันข้างหน้า</p></div><MonthPicker month={month} setMonth={setMonth} label="เดือนรายงาน" /></div>
     <Stats rows={rows} />
     <div className="insight-banner"><Sparkles size={25} /><div><strong>{income > 0 ? `อัตราเงินเหลือของเดือนนี้ ${((income - expense) / income * 100).toFixed(1)}%` : 'เริ่มบันทึกรายรับ เพื่อดูอัตราเงินเหลือของคุณ'}</strong><p>คำนวณจาก (รายรับ − รายจ่าย) ÷ รายรับ ไม่ใช่อัตราผลตอบแทนหรือคำแนะนำการลงทุน</p></div></div>
+    <ReportCalendar month={month} rows={rows} accounts={data.accounts} categories={data.categories} />
     <div className="dashboard-charts"><section className="panel"><div className="panel-heading"><h2>แนวโน้ม {monthLabel(month)}</h2><div className="segmented small-segment"><button className={group === 'day' ? 'active' : ''} onClick={() => setGroup('day')}>รายวัน</button><button className={group === 'week' ? 'active' : ''} onClick={() => setGroup('week')}>รายสัปดาห์</button></div></div><TrendChart rows={rows} month={month} grouping={group} /></section><section className="panel"><div className="panel-heading"><h2>รายจ่ายแยกหมวดหมู่</h2></div><CategoryChart rows={rows} categories={data.categories} /></section></div>
-    <section className="panel"><div className="panel-heading"><h2>สรุปย้อนหลัง 12 เดือน</h2><span className="muted">สิ้นสุดเดือนที่เลือก</span></div><div className="table-scroll"><table><thead><tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>สุทธิ</th></tr></thead><tbody>{Array.from({ length: 12 }, (_, i) => {
+    <details className="panel report-history"><summary>สรุปย้อนหลัง 12 เดือน <span>แตะเพื่อดูรายเดือน ↓</span></summary><div className="table-scroll"><table><thead><tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>สุทธิ</th></tr></thead><tbody>{Array.from({ length: 12 }, (_, i) => {
       const [year, mm] = month.split('-').map(Number)
       const d = new Date(year, mm - 1 - i, 1)
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       const list = data.transactions.filter(t => t.date.startsWith(key))
       return <tr key={key}><td>{monthLabel(key)}</td><td className="positive">{money(total(list, 'income'))}</td><td className="negative">{money(total(list, 'expense'))}</td><td>{money(sum([total(list, 'income'), -total(list, 'expense')]))}</td></tr>
-    })}</tbody></table></div></section>
-  </>
+    })}</tbody></table></div></details>
+  </div>
 }
