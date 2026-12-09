@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ClipboardPaste, FileUp, CheckCheck, ShieldCheck, Upload, Download } from 'lucide-react'
+import { ClipboardPaste, FileUp, CheckCheck, Upload, Download } from 'lucide-react'
 import { useStore } from '../store'
 import type { Draft } from '../types'
 import { download, exportCSV, fingerprint, money, parseBankText, parseCSV, sameTransaction, suggestCategory, today, validateDraft } from '../lib/finance'
@@ -78,7 +78,7 @@ export default function ImportPage() {
     download('smart-expense-template.csv', csv, 'text/csv;charset=utf-8')
   }
   return <>
-    <div className="page-heading"><div><span className="eyebrow">LESS TYPING, MORE TIME</span><h1>นำเข้ารายการอัตโนมัติ</h1><p>วางข้อความแจ้งเตือน หรืออัปโหลด CSV แล้วตรวจสอบก่อนบันทึก</p></div><span className="feature-badge"><ShieldCheck size={16} /> แยกข้อมูลบนอุปกรณ์ของคุณ</span></div>
+    <div className="page-heading"><div><h1>นำเข้ารายการอัตโนมัติ</h1><p>วางข้อความหรืออัปโหลด CSV แล้วตรวจสอบก่อนบันทึก</p></div></div>
     <Notice>เว็บบน iPhone ไม่สามารถอ่านข้อความแจ้งเตือน LINE หรือธนาคารโดยตรงได้ กรุณาคัดลอกข้อความมาวางด้วยตนเอง ไม่มีการส่งข้อความไปยัง AI ภายนอก และไม่เก็บข้อความต้นฉบับนอกจากหมายเหตุที่คุณเลือกบันทึก</Notice>
     <section className="panel">
       <div className="import-tabs"><button disabled={busy || preparing} className={tab === 'text' ? 'active' : ''} onClick={() => { setTab('text'); clear() }}><ClipboardPaste size={19} /> วางข้อความ</button><button disabled={busy || preparing} className={tab === 'csv' ? 'active' : ''} onClick={() => { setTab('csv'); clear() }}><FileUp size={19} /> ไฟล์ CSV</button></div>

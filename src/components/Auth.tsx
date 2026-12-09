@@ -80,15 +80,14 @@ export default function Auth() {
     <section className="auth-card">
       <span className="eyebrow">SMART EXPENSE TRACKER</span>
       <h2>{mode === 'login' ? 'ยินดีต้อนรับกลับมา' : mode === 'signup' ? 'เริ่มต้นดูแลเงินของคุณ' : 'ลืมรหัสผ่าน?'}</h2>
-      <p className="muted">{mode === 'forgot' ? 'เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ทางอีเมล' : mode==='login' ? 'พื้นที่การเงินส่วนตัว ใช้บัญชีเดิมได้เลย' : 'เป้าหมายการเงินที่ดี เริ่มได้จากวันนี้'}</p>
+      {mode === 'forgot' && <p className="muted">รับลิงก์ตั้งรหัสผ่านใหม่ทางอีเมล</p>}
       {mode !== 'forgot' && <div className="segmented">
         <button className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage('') }}>เข้าสู่ระบบ</button>
         <button className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError(''); setMessage('') }}>สมัครสมาชิก</button>
       </div>}
       <form onSubmit={submit}>
-        {mode === 'signup' && <><label>ชื่อที่แสดง (ใช้เข้าสู่ระบบ)<input value={name} maxLength={80} required autoComplete="username" onChange={e => setName(e.target.value)} placeholder="เช่น Fluk" /></label><p className="fine-print">ชื่อนี้คือ username ของคุณ ใช้ชื่อเดียวกันทั้งในแอปและตอนเข้าสู่ระบบ รองรับภาษาไทย ไม่ต้องตั้งชื่อเพิ่ม</p></>}
+        {mode === 'signup' && <label>ชื่อที่แสดง (ใช้เข้าสู่ระบบ)<input value={name} maxLength={80} required autoComplete="username" onChange={e => setName(e.target.value)} placeholder="เช่น Fluk" /></label>}
         <label>{mode==='login'?'ชื่อผู้ใช้หรืออีเมล':'อีเมล'}<input type={mode==='login'?'text':'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode==='login'?'username':'email'} value={email} onChange={e => setEmail(e.target.value)} placeholder={mode==='login'?'username หรือ you@example.com':'you@example.com'} /></label>
-        {mode==='login' && <p className="fine-print">ใช้ชื่อที่แสดงตอนสมัคร + รหัสผ่านเดิม หรือใช้อีเมลก็ได้ ไม่ต้องตั้ง username แยก</p>}
         {mode !== 'forgot' && <label>รหัสผ่าน<div className="password-input"><input type={show ? 'text' : 'password'} required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /><button type="button" className="icon-button" aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>}
         {(error || storeError) && <Notice tone="error">{error || storeError}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
@@ -97,7 +96,6 @@ export default function Auth() {
       <button className="text-button auth-forgot" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setError(''); setMessage('') }}>{mode === 'forgot' ? 'กลับไปเข้าสู่ระบบ' : 'ลืมรหัสผ่าน?'}</button>
       {TEST_FIXTURES && <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>}
       {!configured && <Notice>ยังไม่ได้เชื่อม Supabase กรุณาตั้งค่าระบบจริงตาม DEPLOY-VERCEL.md ก่อนใช้งาน</Notice>}
-      <p className="privacy-note"><ShieldCheck size={14} /> ไม่เชื่อมธนาคาร · ไม่อ่านแจ้งเตือนในโทรศัพท์</p>
     </section>
   </div>
 }

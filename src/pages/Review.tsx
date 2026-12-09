@@ -25,7 +25,7 @@ export default function Review({onEdit}:{onEdit:(transaction:Transaction)=>void}
   const categories=data.categories.filter(c=>c.type===type)
   const selectedTotal=sum(rows.filter(t=>ids.includes(t.id)).map(t=>t.amount))
   return <div className="review-page">
-    <div className="page-heading"><div><span className="eyebrow">A LITTLE CLARITY, EVERY DAY</span><h1>รอจัดหมวด</h1><p>เงินบันทึกแล้ว เหลือแค่เติมว่าใช้ทำอะไร</p></div><span className="review-count"><Inbox size={17}/>{all.length} รายการรอตรวจ</span></div>
+    <div className="page-heading"><div><h1>รอจัดหมวด</h1></div><span className="review-count"><Inbox size={17}/>{all.length} รายการรอตรวจ</span></div>
     <div className="review-assurance"><ShieldCheck size={19}/><div><strong>ยอดเงินเข้าบัญชีแล้ว ไม่ต้องบันทึกซ้ำ</strong><span>การจัดหมวดเปลี่ยนเฉพาะรายละเอียด ไม่เปลี่ยนยอดเงิน</span></div></div>
     {message && <Notice tone="success">{message}</Notice>}
     {error && <Notice tone="error">{error}</Notice>}
@@ -57,7 +57,6 @@ export default function Review({onEdit}:{onEdit:(transaction:Transaction)=>void}
         <label className="review-check"><input type="checkbox" checked={replaceNote} onChange={e=>setReplaceNote(e.target.checked)} /> ใส่รายละเอียดเดียวกันให้รายการที่เลือก</label>
         {replaceNote && <label>ใช้ทำอะไร / ได้เงินจากอะไร<input required maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="เช่น ข้าวเที่ยง / ค่ารถกลับบ้าน" /><small className="fine-print">จะแทนที่หมายเหตุเดิมของรายการที่เลือก ถ้าไม่เปิดตัวเลือกนี้จะเก็บหมายเหตุเดิมไว้</small></label>}
         <button className="button primary" disabled={busy || !ids.length || !category}><Check size={18} /> {busy?'กำลังบันทึก…':`จัดหมวด ${ids.length} รายการ`}</button>
-        <p className="fine-print">ถ้าไม่เติมรายละเอียด จะเก็บหมายเหตุเดิมไว้</p>
         </>}
       </form>
       </div>

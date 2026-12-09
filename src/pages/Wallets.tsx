@@ -37,9 +37,9 @@ export default function Wallets() {
     } catch (e) { setError((e as Error).message) }
   }
   return <>
-    <div className="page-heading"><div><span className="eyebrow">A HOME FOR YOUR MONEY</span><h1>บัญชีเงินของฉัน</h1><p>แยกบัญชีเงินสดและธนาคาร เพื่อเห็นยอดคงเหลือชัดเจน</p></div><button className="button primary" onClick={() => open()}><Plus size={18} /> เพิ่มบัญชี</button></div>
+    <div className="page-heading"><div><h1>บัญชีเงินของฉัน</h1></div><button className="button primary" onClick={() => open()}><Plus size={18} /> เพิ่มบัญชี</button></div>
     <Notice>ยอดคงเหลือคำนวณจากยอดตั้งต้น + รายรับ − รายจ่าย ถึงวันนี้ ไม่ได้ดึงยอดจากธนาคารอัตโนมัติ ขณะนี้ยังไม่รองรับรายการโอนระหว่างบัญชี</Notice>
-    <p className="fine-print">บัญชีชนิด “บัญชีธนาคาร” จะแสดงเป็นการ์ดเดบิตซ้อนกันบนหน้าภาพรวมด้วย หากบัตรผูกบัญชีที่มีอยู่แล้ว ไม่ต้องเพิ่มบัญชีซ้ำ สำหรับบัญชีค่าเดินทางแยก ให้เพิ่มบัญชีใหม่และตั้งชื่อตามที่ใช้จริง</p>
+    <p className="fine-print">บัตรที่ผูกบัญชีเดิม ไม่ต้องเพิ่มบัญชีซ้ำ</p>
     <div className="wallet-grid">{data.accounts.map(a => <AccountCard key={a.id} account={a} transactions={data.transactions} onEdit={open} onDelete={setDeleting} />)}</div>
     {!data.accounts.length && <Empty title="ยังไม่มีบัญชีเงิน" action={<button className="button primary" onClick={() => open()}>เพิ่มบัญชีแรก</button>} />}
     {editing && <Modal title={editing === 'new' ? 'เพิ่มบัญชีเงิน' : 'แก้ไขบัญชีเงิน'} onClose={() => { if (!busy) setEditing(null) }}><form onSubmit={submit}>

@@ -23,7 +23,7 @@ export default function Recurring() {
     try { await fn() } catch (e) { setError((e as Error).message) }
   }
   return <>
-    <div className="page-heading"><div><span className="eyebrow">LESS REPETITION, MORE LIVING</span><h1>รายการประจำ</h1><p>ค่าเช่า เงินเดือน และรายการรายเดือนที่ไม่ต้องพิมพ์ซ้ำ</p></div><button className="button primary" onClick={() => { setOpen(true); setError('') }}><Plus size={18} /> เพิ่มรายการประจำ</button></div>
+    <div className="page-heading"><div><h1>รายการประจำ</h1></div><button className="button primary" onClick={() => { setOpen(true); setError('') }}><Plus size={18} /> เพิ่มรายการประจำ</button></div>
     <Notice>รายการประจำทำงานเมื่อคุณกด “บันทึกรายการที่ถึงกำหนด” ไม่ได้ทำงานเบื้องหลังขณะปิดเว็บ วันที่ 29–31 จะเลื่อนไปวันสุดท้ายของเดือนสั้น และกลับวันเดิมในเดือนถัดไป</Notice>
     <div className="recurring-bar"><span><Repeat2 size={20} /> ถึงกำหนด {due} กฎรายการ</span><button className="button primary" disabled={busy || !due} onClick={() => void act(async () => { const count = await runRecurring(); setMessage(`บันทึก ${count} รายการแล้ว (สูงสุด 120 งวดต่อกฎ/ครั้ง)`) })}><Play size={16} /> บันทึกรายการที่ถึงกำหนด</button></div>
     {error && !open && <Notice tone="error">{error}</Notice>}{message && <Notice tone="success">{message}</Notice>}

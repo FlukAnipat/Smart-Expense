@@ -14,7 +14,7 @@ export default function Reports({ month, setMonth }: { month: string; setMonth: 
   const rows = data.transactions.filter(t => t.date.startsWith(month))
   const income = total(rows, 'income'), expense = total(rows, 'expense')
   return <div className="reports-page">
-    <div className="page-heading"><div><span className="eyebrow">SEE THE BIGGER PICTURE</span><h1>รายงานและวิเคราะห์</h1><p>เข้าใจพฤติกรรมการเงิน เพื่อวางแผนวันข้างหน้า</p></div><MonthPicker month={month} setMonth={setMonth} label="เดือนรายงาน" /></div>
+    <div className="page-heading"><div><h1>รายงานและวิเคราะห์</h1></div><MonthPicker month={month} setMonth={setMonth} label="เดือนรายงาน" /></div>
     <FinanceStats rows={rows} />
     <div className="insight-banner"><Sparkles size={25} /><div><strong>{income > 0 ? `อัตราเงินเหลือของเดือนนี้ ${((income - expense) / income * 100).toFixed(1)}%` : 'เริ่มบันทึกรายรับ เพื่อดูอัตราเงินเหลือของคุณ'}</strong><p>คำนวณจาก (รายรับ − รายจ่าย) ÷ รายรับ ไม่ใช่อัตราผลตอบแทนหรือคำแนะนำการลงทุน</p></div></div>
     <ReportCalendar month={month} rows={rows} accounts={data.accounts} categories={data.categories} />

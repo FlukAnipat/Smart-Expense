@@ -9,7 +9,7 @@ import UsernameSettings from '../components/UsernameSettings'
 export default function Settings() {
   const { data, demo, session } = useStore()
   return <>
-    <div className="page-heading"><div><span className="eyebrow">YOUR SPACE, YOUR SETTINGS</span><h1>ตั้งค่าและสำรองข้อมูล</h1><p>ดูแลข้อมูลของคุณ และใช้งานอย่างสบายใจ</p></div></div>
+    <div className="page-heading"><div><h1>ตั้งค่าและสำรองข้อมูล</h1></div></div>
     <AppearanceSettings />
     <UsernameSettings />
     <ShortcutSettings />

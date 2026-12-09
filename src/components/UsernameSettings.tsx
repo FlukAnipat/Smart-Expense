@@ -22,7 +22,7 @@ export default function UsernameSettings() {
     return ()=>{alive=false}
   },[demo,id])
   if(demo) return null
-  return <section className="panel"><div className="panel-heading"><h2><UserRound size={19}/> ชื่อของฉัน</h2></div><p className="muted">ชื่อที่แสดงคือ username ใช้ชื่อเดียวกันทั้งในแอปและตอนเข้าสู่ระบบ อีเมลยังใช้ล็อกอินและกู้รหัสผ่านได้</p>
+  return <section className="panel"><div className="panel-heading"><h2><UserRound size={19}/> ชื่อของฉัน</h2></div>
     <form onSubmit={async e=>{
       e.preventDefault();setBusy(true);setError('');setMessage('')
       try {
@@ -34,7 +34,7 @@ export default function UsernameSettings() {
         await refresh()
         setMessage('บันทึกชื่อแล้ว ใช้ชื่อนี้กับรหัสผ่านเดิมเข้าสู่ระบบได้')
       } catch(e) {setError((e as Error).message)} finally {setBusy(false)}
-    }}><label>ชื่อที่แสดง / username<input required maxLength={80} autoCapitalize="none" autoCorrect="off" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="เช่น Fluk"/></label><p className="fine-print">1–80 ตัวอักษร รองรับชื่อภาษาไทย ไม่แยกตัวพิมพ์เล็ก/ใหญ่ · เปลี่ยนชื่อนี้จะเปลี่ยนชื่อที่ใช้เข้าสู่ระบบด้วย</p><button className="button primary" disabled={busy}>{busy?'กำลังบันทึก…':'บันทึกชื่อ'}</button></form>
+    }}><label>ชื่อที่แสดง / username<input required maxLength={80} autoCapitalize="none" autoCorrect="off" autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="เช่น Fluk"/></label><p className="fine-print">เปลี่ยนชื่อนี้จะเปลี่ยนชื่อเข้าสู่ระบบด้วย</p><button className="button primary" disabled={busy}>{busy?'กำลังบันทึก…':'บันทึกชื่อ'}</button></form>
     {error && <Notice tone="error">{error}</Notice>}{message && <Notice tone="success">{message}</Notice>}
   </section>
 }

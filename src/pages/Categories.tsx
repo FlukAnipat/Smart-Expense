@@ -16,7 +16,7 @@ export default function Categories() {
   const [deleting, setDeleting] = useState<Category | null>(null)
   const open = (c?: Category) => { setEditing(c ?? 'new'); setName(c?.name ?? ''); setType(c?.type ?? 'expense'); setColor(c?.color ?? '#176b52'); setIcon(c?.icon && c.icon !== 'auto' ? c.icon : inferIcon(c?.name ?? 'อาหาร')); setError('') }
   return <>
-    <div className="page-heading"><div><span className="eyebrow">ORGANIZE YOUR EVERYDAY</span><h1>หมวดหมู่</h1><p>จัดกลุ่มรายการในแบบที่เหมาะกับคุณ</p></div><button className="button primary" onClick={() => open()}><Plus size={18} /> เพิ่มหมวดหมู่</button></div>
+    <div className="page-heading"><div><h1>หมวดหมู่</h1></div><button className="button primary" onClick={() => open()}><Plus size={18} /> เพิ่มหมวดหมู่</button></div>
     <div className="two-columns">{(['expense', 'income'] as const).map(kind => <section className="panel" key={kind}><div className="panel-heading"><h2>หมวดหมู่{kind === 'expense' ? 'รายจ่าย' : 'รายรับ'}</h2><span className="tiny-badge">{data.categories.filter(c => c.type === kind).length} หมวดหมู่</span></div>
       {data.categories.filter(c => c.type === kind).map(c => <div className="category-row" key={c.id}><span className={`category-dot category-icon-group ${iconGroup(c.name, c.icon)}`}><CategoryIcon name={c.name} icon={c.icon} /></span><strong>{c.name}</strong><button className="icon-button" aria-label={`แก้ไขหมวดหมู่ ${c.name}`} onClick={() => open(c)}><Pencil size={20} strokeWidth={1.75} /></button><button className="icon-button delete" aria-label={`ลบหมวดหมู่ ${c.name}`} onClick={() => setDeleting(c)}><Trash2 size={20} strokeWidth={1.75} /></button></div>)}
     </section>)}</div>

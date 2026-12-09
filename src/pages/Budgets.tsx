@@ -17,7 +17,7 @@ export default function Budgets({ month, setMonth }: { month: string; setMonth: 
   const open = (b?: Budget) => { setEditing(b ?? 'new'); setCategory(b?.category_id ?? ''); setAmount(String(b?.amount ?? '')); setError('') }
   const budgets = data.budgets.filter(b => b.month.startsWith(month))
   return <>
-    <div className="page-heading"><div><span className="eyebrow">MAKE ROOM FOR WHAT MATTERS</span><h1>งบประมาณ</h1><p>วางแผนรายจ่าย ให้เงินพอสำหรับสิ่งที่สำคัญ</p></div><div className="heading-actions"><MonthPicker month={month} setMonth={setMonth} label="เดือนงบประมาณ" /><button className="button primary" onClick={() => open()}><Plus size={18} /> ตั้งงบประมาณ</button></div></div>
+    <div className="page-heading"><div><h1>งบประมาณ</h1></div><div className="heading-actions"><MonthPicker month={month} setMonth={setMonth} label="เดือนงบประมาณ" /><button className="button primary" onClick={() => open()}><Plus size={18} /> ตั้งงบประมาณ</button></div></div>
     <section className="budget-page-summary"><span>{monthLabel(month)}</span><strong>{budgets.length} งบประมาณ</strong><p>แตะหมวดหมู่เพื่อดูหรือแก้ไขงบ</p></section>
     <BudgetProgress month={month} onSelect={b => open(b)} />
     {editing && <Modal title={`${editing === 'new' ? 'ตั้ง' : 'แก้ไข'}งบประมาณ ${monthLabel(month)}`} onClose={() => { if (!busy) setEditing(null) }}><form onSubmit={async e => {
