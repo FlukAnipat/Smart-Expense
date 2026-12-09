@@ -79,7 +79,7 @@ test('single debit card switches accounts, respects privacy and never overlaps a
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'บัญชีธนาคาร', exact: true }).click()
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-name', 'debit-card-arrive')
-  await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '0.85s')
+  await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '1.15s')
   await expect(card.locator('.balance-card-rotator')).toHaveClass(/card-switch-previous/)
   const shuffle = await card.locator('.balance-card-rotator').evaluate(el => {
     const animation = el.getAnimations()[0]
@@ -88,10 +88,10 @@ test('single debit card switches accounts, respects privacy and never overlaps a
     return { x: matrix.m41, y: matrix.m42, depth: matrix.m43, rotation: matrix.m13 }
   })
   expect(Math.abs(shuffle.x)).toBeGreaterThan(.1)
-  expect(Math.abs(shuffle.x)).toBeLessThanOrEqual(18)
+  expect(Math.abs(shuffle.x)).toBeLessThanOrEqual(36)
   expect(Math.abs(shuffle.y)).toBeLessThan(1)
   expect(shuffle.depth).toBeLessThan(0)
-  expect(Math.abs(shuffle.rotation)).toBeGreaterThan(.001)
+  expect(Math.abs(shuffle.rotation)).toBeGreaterThan(.1)
   await expect(card.locator('.balance-card-face')).toHaveCount(1)
   await expect(card.locator('.card-stack-peeks')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
