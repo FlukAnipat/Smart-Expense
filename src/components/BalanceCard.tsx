@@ -22,6 +22,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
   const [hidden, setHidden] = useState(readHidden)
   const [quiet, setQuiet] = useState(false)
   const [storageError, setStorageError] = useState('')
+  const [switchDirection, setSwitchDirection] = useState<'next' | 'previous' | null>(null)
   const selected = cards.find(card => card.id === selectedId) ?? cards[0]
   const activeId = selected?.id
   const palette = `debit-palette-${Math.max(0, cards.indexOf(selected)) % 3}`
@@ -86,6 +87,8 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
     catch { setStorageError('จำการซ่อนยอดไม่ได้ในเบราว์เซอร์นี้ จะใช้เฉพาะครั้งนี้') }
   }
   function choose(id: string) {
+    if (id === activeId) return
+    setSwitchDirection(cards.findIndex(card => card.id === id) > cards.findIndex(card => card.id === activeId) ? 'next' : 'previous')
     reset()
     onSelect(id)
   }
@@ -105,7 +108,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
       data-active="false" data-visible="true"
       onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}
       onPointerUp={e => { if (e.pointerType !== 'mouse') reset() }}>
-      <div className="balance-card-float"><div className="balance-card-tilt"><div className="balance-card-rotator">
+      <div className="balance-card-float"><div className="balance-card-tilt"><div key={activeId} className={`balance-card-rotator ${switchDirection ? `card-switch card-switch-${switchDirection}` : ''}`}>
         <div className={`balance-card-face balance-card-front ${palette}`} data-account={activeId}>
           <div className="card-decoration" aria-hidden="true"><i /><i /></div>
           <div className="card-reflection" aria-hidden="true" />
