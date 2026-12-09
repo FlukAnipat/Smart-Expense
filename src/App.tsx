@@ -11,13 +11,13 @@ import { ThemeToggle } from './components/AppearanceControls'
 import Skeleton from './components/Skeleton'
 import UndoToast from './components/UndoToast'
 
-const Dashboard = lazy(() => import('./pages/Overview').then(m => ({ default: m.Dashboard })))
-const Transactions = lazy(() => import('./pages/Overview').then(m => ({ default: m.Transactions })))
-const Reports = lazy(() => import('./pages/Overview').then(m => ({ default: m.Reports })))
-const Budgets = lazy(() => import('./pages/Management').then(m => ({ default: m.Budgets })))
-const Wallets = lazy(() => import('./pages/Management').then(m => ({ default: m.Wallets })))
-const Categories = lazy(() => import('./pages/Management').then(m => ({ default: m.Categories })))
-const RecurringPage = lazy(() => import('./pages/Management').then(m => ({ default: m.RecurringPage })))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Transactions = lazy(() => import('./pages/Transactions'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Budgets = lazy(() => import('./pages/Budgets'))
+const Wallets = lazy(() => import('./pages/Wallets'))
+const Categories = lazy(() => import('./pages/Categories'))
+const RecurringPage = lazy(() => import('./pages/Recurring'))
 const ImportPage = lazy(() => import('./pages/Import'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Goals = lazy(() => import('./pages/Goals'))

@@ -28,6 +28,18 @@ describe('PostgreSQL schema and tenant isolation', () => {
     await db.exec(readFileSync('supabase/migrations/202612080005_personal_workflow.sql', 'utf8'))
   })
   afterAll(async () => { await db?.close() })
+  it('inventories active tables without exposing or altering financial data', async () => {
+    const results=await db.exec(readFileSync('supabase/diagnostics/inventory.sql','utf8'))
+    expect(results[0].rows.some(row=>row.object_name==='transactions')).toBe(true)
+    expect(results[0].rows.some(row=>row.object_name==='shortcut_receipts')).toBe(true)
+    expect(results[0].rows.find(row=>row.object_name==='shortcut_receipts')?.purpose).toContain('KEEP')
+  })
+  it('refuses legacy cleanup before the username migration instead of deleting a table', async () => {
+    await expect(db.exec(readFileSync('supabase/cleanup/remove_legacy_login_view.sql','utf8'))).rejects.toBeDefined()
+    await db.exec('rollback;')
+    const existing=await db.query<{kind:string}>(`select relkind::text as kind from pg_class where oid=to_regclass('public.login_usernames')`)
+    expect(existing.rows[0].kind).toBe('r')
+  })
   it('uses signup display names as login names, backfills existing accounts, and rejects duplicates', async () => {
     await db.exec(`begin;
       insert into auth.users(id,raw_user_meta_data) values('73000000-0000-4000-8000-000000000001','{"full_name":"Fluk"}');

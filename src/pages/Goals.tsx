@@ -12,11 +12,6 @@ function PlanNumbers({ plan }: { plan: ReturnType<typeof goalPlan> }) {
   return <><div className="goal-plan-numbers"><div><strong>{money(plan.daily)}</strong><span>ต่อวัน</span></div><div><strong>{money(plan.weekly)}</strong><span>ต่อสัปดาห์</span></div><div><strong>{money(plan.monthly)}</strong><span>ต่อ 30 วัน</span></div></div>
     <p className="goal-finish">{plan.overdue ? 'เลยกำหนดแล้ว — ปรับวันที่หรือยอดเก็บใหม่' : `อีกประมาณ ${plan.days.toLocaleString('th-TH')} วัน · ถึงเป้าหมาย ${dateLabel(plan.finish)}`}</p></>
 }
-export function GoalsShortcut({ onOpen }: { onOpen: () => void }) {
-  const { data } = useStore()
-  const count = data.savings_goals.filter(g => g.saved_amount < g.target_amount).length
-  return <button type="button" className="goal-shortcut" onClick={onOpen}><span className="goal-icon"><Target size={22} /></span><span><strong>เป้าหมายที่อยากได้</strong><small>{count ? `กำลังเก็บเงินเพื่อ ${count} เป้าหมาย` : 'อยากได้อะไร? มาวางแผนเก็บเงินกัน'}</small></span><ArrowRight size={18} /></button>
-}
 export default function Goals() {
   const { data, save, remove, busy } = useStore()
   const [editing, setEditing] = useState<SavingsGoal | 'new' | null>(null)
