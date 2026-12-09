@@ -1,4 +1,4 @@
-.auth-mobile-intro,.auth-mobile-install { display: none; }
+.auth-mobile-intro,.auth-mobile-security { display: none; }
 @media (max-width:900px) {
   .auth-page.auth-screen {
     flex-direction: column; align-items: center; justify-content: flex-start; gap: 24px;
@@ -21,7 +21,8 @@
   .auth-screen .auth-card form { gap: 16px; }
   .auth-screen .auth-card label { font-size: 12px; }
   .auth-screen .auth-card .auth-forgot { min-height: 44px; margin: 12px auto 0; font-size: 12px; }
-  .auth-screen .auth-mobile-install { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; max-width: 440px; margin: -6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.8; text-align: center; }
+  .auth-screen .auth-mobile-security { display: flex; align-items: flex-start; justify-content: center; gap: 8px; width: 100%; max-width: 440px; margin: -6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.8; text-align: left; }
+  .auth-mobile-security svg { flex-shrink: 0; margin-top: 2px; color: var(--accent); }
 }
 @media (max-width:360px) {
   .auth-page.auth-screen { padding-inline: 16px; gap: 20px; }
@@ -34,4 +35,3 @@
   .auth-screen .auth-mobile-intro { padding-right: 44px; }
   .auth-mobile-tagline { font-size: 22px; margin-block: 14px; }
 }
-@media (display-mode:standalone) { .auth-screen .auth-mobile-install { display: none; } }

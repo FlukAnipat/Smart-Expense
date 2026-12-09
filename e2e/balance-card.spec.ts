@@ -53,10 +53,10 @@ test('card has real depth, pointer glare, fixed theme colors and reduced-motion 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('stacked debit cards switch real accounts, respect privacy and do not duplicate money', async ({ page }) => {
+test('single debit card switches accounts, respects privacy and never overlaps another card', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const card = page.getByRole('region', { name: 'บัตรยอดคงเหลือ' })
-  await card.getByRole('button', { name: 'เพิ่ม / จัดการบัตร', exact: true }).click()
+  await card.getByRole('button', { name: 'จัดการบัญชี', exact: true }).click()
   await page.getByRole('button', { name: 'เพิ่มบัญชี', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'เพิ่มบัญชีเงิน' })
   await dialog.getByLabel('ชื่อบัญชี', { exact: true }).fill('เดบิตค่าเดินทาง')
@@ -69,7 +69,7 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   await expect(card.locator('.card-balance-value')).toContainText('38,650.00')
   await expect(card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button')).toHaveCount(2)
   const before = await page.evaluate(() => localStorage.getItem('smart-expense-demo-v1'))
-  await card.getByRole('button', { name: 'เปิดบัตร เดบิตค่าเดินทาง', exact: true }).click()
+  await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'เดบิตค่าเดินทาง', exact: true }).click()
   await expect(card.locator('.card-balance-label')).toHaveText('เดบิตค่าเดินทาง')
   await expect(card.locator('.card-balance-value')).toContainText('1,000.00')
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-name', 'none')
@@ -79,16 +79,19 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'บัญชีธนาคาร', exact: true }).click()
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-name', 'debit-card-arrive')
-  await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '1s')
+  await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '0.65s')
   await expect(card.locator('.balance-card-rotator')).toHaveClass(/card-switch-previous/)
   const shuffle = await card.locator('.balance-card-rotator').evaluate(el => {
     const animation = el.getAnimations()[0]
-    animation.pause(); animation.currentTime = 380
+    animation.pause(); animation.currentTime = 150
     const matrix = new DOMMatrix(getComputedStyle(el).transform)
     return { x: matrix.m41, y: matrix.m42 }
   })
-  expect(Math.abs(shuffle.x)).toBeGreaterThan(5)
+  expect(Math.abs(shuffle.x)).toBeGreaterThan(.1)
+  expect(Math.abs(shuffle.x)).toBeLessThanOrEqual(12)
   expect(Math.abs(shuffle.y)).toBeLessThan(1)
+  await expect(card.locator('.balance-card-face')).toHaveCount(1)
+  await expect(card.locator('.card-stack-peeks')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await card.locator('.balance-card-rotator').evaluate(el => el.getAnimations().forEach(animation => animation.play()))
   await expect(card.locator('.card-balance-value')).toHaveText('••••••')
@@ -156,7 +159,7 @@ test('recent transactions and view-all follow the selected card, including empty
   const feed = page.getByRole('region', { name: 'รายการล่าสุดของบัตรที่เลือก' })
   await expect(feed.locator('.transaction-row')).toHaveCount(5)
   await expect(feed).not.toContainText('กาแฟแก้วโปรด') // Cash is not part of the bank card.
-  await card.getByRole('button', { name: 'เพิ่ม / จัดการบัตร', exact: true }).click()
+  await card.getByRole('button', { name: 'จัดการบัญชี', exact: true }).click()
   await page.getByRole('button', { name: 'เพิ่มบัญชี', exact: true }).click()
   const wallet = page.getByRole('dialog', { name: 'เพิ่มบัญชีเงิน' })
   await wallet.getByLabel('ชื่อบัญชี', { exact: true }).fill('เดบิตเดินทางแยก')
@@ -164,7 +167,7 @@ test('recent transactions and view-all follow the selected card, including empty
   await wallet.getByLabel('ยอดเงินตั้งต้น (บาท)').fill('1000')
   await wallet.getByRole('button', { name: 'บันทึกบัญชี' }).click()
   await page.evaluate(() => { location.hash = 'dashboard' })
-  await card.getByRole('button', { name: 'เปิดบัตร เดบิตเดินทางแยก', exact: true }).click()
+  await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'เดบิตเดินทางแยก', exact: true }).click()
   await expect(feed.locator('.transaction-row')).toHaveCount(0)
   await expect(feed).toContainText('ยังไม่มีรายการของบัตรนี้ในเดือนที่เลือก')
   await feed.getByRole('button', { name: 'เพิ่มรายการของบัตรนี้', exact: true }).click()
@@ -179,10 +182,10 @@ test('recent transactions and view-all follow the selected card, including empty
   await expect(feed).toContainText('ค่าเดินทางบัตรแยกเท่านั้น')
   await expect(card.locator('.card-balance-value')).toContainText('980.00')
   await expect(card.locator('.wallet-total-value')).toContainText('39,630.00')
-  await card.getByRole('button', { name: 'เปิดบัตร บัญชีธนาคาร', exact: true }).click()
+  await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'บัญชีธนาคาร', exact: true }).click()
   await expect(feed.locator('.transaction-row')).toHaveCount(5)
   await expect(feed).not.toContainText('ค่าเดินทางบัตรแยกเท่านั้น')
-  await card.getByRole('button', { name: 'เปิดบัตร เดบิตเดินทางแยก', exact: true }).click()
+  await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'เดบิตเดินทางแยก', exact: true }).click()
   await expect(card.locator('.card-balance-label')).toHaveText('เดบิตเดินทางแยก')
   await expect(feed).toContainText('ค่าเดินทางบัตรแยกเท่านั้น')
   await feed.getByRole('button', { name: 'ดูทั้งหมด', exact: true }).click()

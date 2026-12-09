@@ -115,6 +115,6 @@ export default function Auth() {
       {TEST_FIXTURES && <button className="button secondary full" onClick={startDemo}>ลองใช้โหมดทดลอง <ArrowRight size={17} /></button>}
       {!configured && <Notice>ยังไม่ได้เชื่อม Supabase กรุณาตั้งค่าระบบจริงตาม DEPLOY-VERCEL.md ก่อนใช้งาน</Notice>}
     </section>
-    <p className="auth-mobile-install"><Smartphone size={16} aria-hidden="true" /><span>เพิ่มไปยังหน้าจอโฮม เพื่อเปิดใช้งานได้สะดวก</span></p>
+    <p className="auth-mobile-security"><ShieldCheck size={17} aria-hidden="true" /><span>ไม่เข้าถึงบัญชีธนาคารโดยตรง<br />และไม่สามารถโอนเงินแทนคุณ</span></p>
   </div>
 }
