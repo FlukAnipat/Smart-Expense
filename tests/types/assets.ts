@@ -1,10 +1,8 @@
 // Compiled by the project tsconfig, but not imported into the application bundle.
 // Keep these real imports: they catch missing Vite asset declarations in typecheck/build.
-import hero from '../../src/assets/hero.png'
-import viteLogo from '../../src/assets/vite.svg'
-import typescriptLogo from '../../src/assets/typescript.svg'
+import icon from '../../public/icon.svg'
+import appleIcon from '../../public/apple-touch-icon.png'
 
 type Assert<T extends true> = T
-export type HeroIsUrl = Assert<typeof hero extends string ? true : false>
-export type ViteLogoIsUrl = Assert<typeof viteLogo extends string ? true : false>
-export type TypeScriptLogoIsUrl = Assert<typeof typescriptLogo extends string ? true : false>
+export type AppIconIsUrl = Assert<typeof icon extends string ? true : false>
+export type AppleIconIsUrl = Assert<typeof appleIcon extends string ? true : false>

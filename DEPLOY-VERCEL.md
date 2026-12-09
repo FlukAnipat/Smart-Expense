@@ -91,7 +91,7 @@ http://localhost:4173
 7. ถ้าเคยเปิดเวอร์ชันเก่า บันทึกงานก่อนกดอัปเดต PWA
 
 `vercel.json` เตรียม Vite build, SPA fallback (ไม่ rewrite ไฟล์ assets), security headers และ no-cache สำหรับ sw.js แล้ว
-Cloudflare `_headers`/`_redirects` ไม่ใช่ config ของ Vercel และไม่ต้องแก้ไฟล์เหล่านั้นเมื่อ Deploy ที่ Vercel
+Vercel ใช้ rewrites และ security headers จาก `vercel.json` โดยตรง ไม่ใช้ config Cloudflare
 
 ### ปัญหาที่พบบ่อย
 
