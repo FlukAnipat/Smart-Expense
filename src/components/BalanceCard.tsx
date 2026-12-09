@@ -96,7 +96,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
     <div className="wallet-total"><div><span>ยอดเงินรวมทุกบัตร</span><small>{cards.length} บัญชีธนาคาร · รายการถึงวันนี้</small></div><strong className="wallet-total-value">{display(total)}</strong></div>
     <div className="card-deck-heading"><div><span className="card-deck-eyebrow">YOUR PERSONAL WALLET</span><h2><Layers3 size={17} /> บัตรและบัญชีของฉัน <small>{cards.length} บัญชีธนาคาร</small></h2></div>{onManage && <button type="button" className="card-manage-button" onClick={onManage}><Plus size={16} /><span>เพิ่ม / จัดการบัตร</span></button>}</div>
     {selected && <div className={`balance-card-deck ${behind.length ? 'has-stacked-cards' : ''}`}>
-      {behind.length > 0 && <div className={`card-stack-peeks peek-count-${behind.length}`}>
+      {behind.length > 0 && <div key={activeId} className={`card-stack-peeks peek-count-${behind.length} ${switchDirection ? 'card-stack-settle' : ''}`}>
         {behind.map((card, index) => <button key={card.id} type="button"
           className={`card-stack-peek peek-position-${index} debit-palette-${cards.findIndex(c => c.id === card.id) % 3}`}
           aria-label={`เปิดบัตร ${card.name}`} onClick={() => choose(card.id)}>

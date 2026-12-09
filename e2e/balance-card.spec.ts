@@ -79,6 +79,7 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await card.getByRole('group', { name: 'เลือกบัตรที่แสดง' }).getByRole('button', { name: 'บัญชีธนาคาร', exact: true }).click()
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-name', 'debit-card-arrive')
+  await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '1s')
   await expect(card.locator('.balance-card-rotator')).toHaveClass(/card-switch-previous/)
   await expect(card.locator('.card-balance-value')).toHaveText('••••••')
   await expect(card.locator('.card-balance-label')).toHaveText('บัญชีธนาคาร')
