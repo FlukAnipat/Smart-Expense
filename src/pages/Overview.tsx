@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Wallet, ArrowRight, Sparkles, Plus, TrendingUp, PiggyBank, Download, Search, SlidersHorizontal } from 'lucide-react'
 import { useStore } from '../store'
 import type { Budget, Transaction } from '../types'
@@ -38,23 +38,26 @@ export function BudgetProgress({ month, small = false, onSelect }: { month: stri
       : <div className={`budget-progress budget-tile ${tone}`} key={b.id}>{content}</div>
   })}</div>
 }
-export function Dashboard({ onAdd, onEdit, navigate, month, setMonth }: {
-  onAdd: () => void; onEdit: (t: Transaction) => void; navigate: (page: string) => void; month: string; setMonth: (m: string) => void
+export function Dashboard({ onAdd, onEdit, navigate, month, setMonth, selectedAccountId, onSelectAccount }: {
+  onAdd: (accountId?: string) => void; onEdit: (t: Transaction) => void; navigate: (page: string, accountId?: string) => void; month: string; setMonth: (m: string) => void
+  selectedAccountId: string; onSelectAccount: (id: string) => void
 }) {
   const { data, demo, session } = useStore()
   const rows = data.transactions.filter(t => t.date.startsWith(month))
-  const latest = [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 5)
+  const cards = debitCards(data.accounts, data.transactions, month, today())
+  const selectedCard = cards.find(card => card.id === selectedAccountId) ?? cards[0]
+  const latest = selectedCard ? rows.filter(t => t.account_id === selectedCard.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 5) : []
   const name = demo ? 'คุณ' : String(session?.user.user_metadata.full_name || session?.user.email?.split('@')[0] || 'คุณ').slice(0, 80)
-  const currentBalance = sum(data.accounts.map(a => balance(a, data.transactions.filter(t => t.date <= today()))))
   const budgets = data.budgets.filter(b => b.month.startsWith(month))
   const limit = sum(budgets.map(b => b.amount))
   const budgetSpent = sum(rows.filter(t => t.type === 'expense' && budgets.some(b => b.category_id === t.category_id)).map(t => t.amount))
   const percent = limit ? budgetSpent / limit * 100 : 0
   return <div className="simple-dashboard">
     <div className="page-heading"><div><p className="hello-label">สวัสดี{name === 'คุณ' ? 'ครับ' : `, ${name}`}</p><h1>ภาพรวมการเงิน</h1></div><MonthPicker month={month} setMonth={setMonth} /></div>
-    <BalanceCard total={currentBalance} income={total(rows, 'income')} expense={total(rows, 'expense')}
+    <BalanceCard total={sum(cards.map(card => card.balance))}
       owner={demo ? 'DEMO / บัญชีทดลอง' : name}
-      cards={debitCards(data.accounts, data.transactions, month, today())}
+      cards={cards} selectedId={selectedCard?.id ?? ''} onSelect={onSelectAccount}
       onManage={() => navigate('wallets')} />
     {pendingReview(data.transactions).length>0 && <button className="review-shortcut" onClick={()=>navigate('review')}><span><strong>รอจัดหมวด {pendingReview(data.transactions).length} รายการ</strong><small>ยอดบันทึกแล้ว · แตะเติมว่าใช้ทำอะไร</small></span><ArrowRight size={20}/></button>}
     <button className="overview-budget" onClick={() => navigate('budget')} aria-label="ดูงบประมาณประจำเดือน">
@@ -64,19 +67,20 @@ export function Dashboard({ onAdd, onEdit, navigate, month, setMonth }: {
       <span className="budget-caption">{limit ? `เฉพาะหมวดที่ตั้งงบ · ${budgetSpent > limit ? `เกินงบ ${money(budgetSpent - limit)}` : budgetSpent === limit ? 'ใช้งบครบแล้ว' : `เหลือ ${money(limit - budgetSpent)}`}` : 'แตะเพื่อตั้งงบแรกของคุณ'}</span>
     </button>
     <GoalsShortcut onOpen={() => navigate('goals')} />
-    <section className="recent-feed"><div className="panel-heading"><h2>รายการล่าสุด</h2><button className="text-button" onClick={() => navigate('transactions')}>ดูทั้งหมด <ArrowRight size={15} /></button></div><TransactionList rows={latest} onEdit={onEdit} compact onAdd={onAdd} /></section>
+    <section className="recent-feed" aria-label="รายการล่าสุดของบัตรที่เลือก"><div className="panel-heading"><div><h2>รายการล่าสุด</h2><p className="recent-account-caption">{selectedCard ? `${selectedCard.name} · ${monthLabel(month)}` : 'เลือกหรือเพิ่มบัญชีธนาคารเพื่อดูรายการ'}</p></div>{selectedCard && <button className="text-button" onClick={() => navigate('transactions', selectedCard.id)}>ดูทั้งหมด <ArrowRight size={15} /></button>}</div>{latest.length ? <TransactionList rows={latest} onEdit={onEdit} compact onAdd={() => onAdd(selectedCard?.id)} /> : <Empty title={selectedCard ? 'ยังไม่มีรายการของบัตรนี้ในเดือนที่เลือก' : 'ยังไม่มีบัตรเดบิต'} detail="รายการของบัญชีอื่นจะไม่แสดงปะปนในบัตรนี้" action={selectedCard && <button className="button primary" onClick={() => onAdd(selectedCard.id)}>เพิ่มรายการของบัตรนี้</button>} />}</section>
     <button className="import-shortcut" onClick={() => navigate('import')}>มีข้อความธนาคาร? วางแทนการพิมพ์ <ArrowRight size={16} /></button>
   </div>
 }
-export function Transactions({ onAdd, onEdit }: { onAdd: () => void; onEdit: (t: Transaction) => void }) {
+export function Transactions({ onAdd, onEdit, initialAccount = '' }: { onAdd: (accountId?: string) => void; onEdit: (t: Transaction) => void; initialAccount?: string }) {
   const { data } = useStore()
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
   const [category, setCategory] = useState('')
-  const [account, setAccount] = useState('')
-  const [from, setFrom] = useState(`${currentMonth()}-01`)
+  const [account, setAccount] = useState(initialAccount)
+  const [from, setFrom] = useState(initialAccount ? '' : `${currentMonth()}-01`)
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  useEffect(() => { setAccount(initialAccount); setPage(1) }, [initialAccount])
   const rows = data.transactions.filter(t =>
     (!from || t.date >= from) && (!to || t.date <= to) && (type === 'all' || t.type === type) &&
     (!category || t.category_id === category) && (!account || t.account_id === account) &&
@@ -84,7 +88,7 @@ export function Transactions({ onAdd, onEdit }: { onAdd: () => void; onEdit: (t:
   ).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
   const count = Math.max(1, Math.ceil(rows.length / 20)), effectivePage = Math.min(page, count)
   return <>
-    <div className="page-heading"><div><span className="eyebrow">ALL YOUR TRANSACTIONS</span><h1>รายการรับ–จ่าย</h1><p>ค้นหา ทบทวน และจัดการทุกการเคลื่อนไหวของเงิน</p></div><div className="heading-actions"><button className="button secondary" onClick={() => download(`smart-expense-${today()}.csv`, exportCSV(rows, data.categories, data.accounts), 'text/csv;charset=utf-8')}><Download size={17} /> ส่งออก CSV</button><button className="button primary" onClick={onAdd}><Plus size={18} /> เพิ่มรายการ</button></div></div>
+    <div className="page-heading"><div><span className="eyebrow">ALL YOUR TRANSACTIONS</span><h1>รายการรับ–จ่าย</h1><p>{account ? `รายการของ ${data.accounts.find(a => a.id === account)?.name ?? 'บัญชีที่เลือก'}` : 'ค้นหา ทบทวน และจัดการทุกการเคลื่อนไหวของเงิน'}</p></div><div className="heading-actions"><button className="button secondary" onClick={() => download(`smart-expense-${today()}.csv`, exportCSV(rows, data.categories, data.accounts), 'text/csv;charset=utf-8')}><Download size={17} /> ส่งออก CSV</button><button className="button primary" onClick={() => onAdd(account || undefined)}><Plus size={18} /> เพิ่มรายการ</button></div></div>
     <section className="panel filter-panel">
       <div className="search-field"><Search size={18} /><input aria-label="ค้นหารายการ" value={query} onChange={e => { setQuery(e.target.value); setPage(1) }} placeholder="ค้นหารายละเอียด หมวดหมู่ บัญชี หรือยอดเงิน…" /></div>
       <div className="filter-chips" aria-label="ประเภทรายการ">{[['all', 'ทั้งหมด'], ['expense', 'รายจ่าย'], ['income', 'รายรับ']].map(([id, label]) => <button key={id} type="button" aria-pressed={type === id} className={type === id ? 'selected' : ''} onClick={() => { setType(id); setCategory(''); setPage(1) }}>{label}</button>)}</div>
@@ -100,7 +104,7 @@ export function Transactions({ onAdd, onEdit }: { onAdd: () => void; onEdit: (t:
       <div className="filter-footer"><span><SlidersHorizontal size={14} /> พบ {rows.length} รายการ</span><button className="text-button" onClick={() => { setQuery(''); setType('all'); setCategory(''); setAccount(''); setFrom(''); setTo(''); setPage(1) }}>ล้างตัวกรอง</button></div>
     </section>
     <div className="summary-strip"><span>รายรับ <strong className="positive">{money(total(rows, 'income'))}</strong></span><span>รายจ่าย <strong className="negative">{money(total(rows, 'expense'))}</strong></span><span>สุทธิ <strong>{money(sum([total(rows, 'income'), -total(rows, 'expense')]))}</strong></span></div>
-    <section className="panel"><TransactionList rows={rows.slice((effectivePage - 1) * 20, effectivePage * 20)} onEdit={onEdit} onAdd={onAdd} />
+    <section className="panel"><TransactionList rows={rows.slice((effectivePage - 1) * 20, effectivePage * 20)} onEdit={onEdit} onAdd={() => onAdd(account || undefined)} />
       <div className="pagination"><span>หน้า {effectivePage} จาก {count}</span><button className="button secondary small" disabled={effectivePage <= 1} onClick={() => setPage(effectivePage - 1)}>ก่อนหน้า</button><button className="button secondary small" disabled={effectivePage >= count} onClick={() => setPage(effectivePage + 1)}>ถัดไป</button></div>
     </section>
   </>

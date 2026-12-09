@@ -36,8 +36,11 @@ const NAV: { id: string; label: string; icon: LucideIcon; group: number }[] = [
   { id: 'settings', label: 'ตั้งค่าและสำรองข้อมูล', icon: SettingsIcon, group: 2 },
 ]
 function getPage() {
-  const path = location.hash.slice(1)
+  const path = location.hash.slice(1).split('?')[0]
   return NAV.some(n => n.id === path) ? path : 'dashboard'
+}
+function getTransactionAccount() {
+  return getPage() === 'transactions' ? new URLSearchParams(location.hash.split('?')[1] ?? '').get('account') ?? '' : ''
 }
 export default function App() {
   const { data, demo, session, ready, error, online, loading, logout, refresh, recovery } = useStore()
@@ -45,6 +48,10 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [month, setMonth] = useState(currentMonth())
   const [form, setForm] = useState<Transaction | 'new' | null>(null)
+  const [entryAccount, setEntryAccount] = useState('')
+  const [transactionAccount, setTransactionAccount] = useState(getTransactionAccount)
+  const [dashboardAccount, setDashboardAccount] = useState('')
+  useEffect(() => { setDashboardAccount('') }, [demo, session?.user.id])
   const [toast, setToast] = useState('')
   const [update, setUpdate] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
@@ -59,7 +66,7 @@ export default function App() {
     if (demo && getPage() === 'dashboard') setForm('new')
   }, [demo, session?.user.id, loading, data.accounts.length])
   useEffect(() => {
-    const hash = () => { setPage(getPage()); setMenu(false); window.scrollTo(0, 0) }
+    const hash = () => { setPage(getPage()); setTransactionAccount(getTransactionAccount()); setMenu(false); window.scrollTo(0, 0) }
     const available = () => setUpdate(true)
     window.addEventListener('hashchange', hash); window.addEventListener('pwa-update', available)
     return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('pwa-update', available) }
@@ -86,8 +93,12 @@ export default function App() {
       document.removeEventListener('keydown', key); previous?.focus({ preventScroll: true })
     }
   }, [menu])
-  const navigate = (id: string) => { location.hash = id; setPage(id); setMenu(false) }
-  const onAdd = () => setForm('new')
+  const navigate = (id: string, accountId?: string) => {
+    location.hash = id === 'transactions' && accountId ? `${id}?account=${encodeURIComponent(accountId)}` : id
+    setTransactionAccount(id === 'transactions' ? accountId ?? '' : '')
+    setPage(id); setMenu(false)
+  }
+  const onAdd = () => { setEntryAccount(''); setForm('new') }
   const onEdit = (t: Transaction) => setForm(t)
   if (!ready) return <Skeleton full />
   if (recovery) return <><ThemeToggle floating /><PasswordReset /></>
@@ -114,8 +125,8 @@ export default function App() {
         {!demo && error && !data.accounts.length ? <section className="panel"><Empty title="ยังไม่สามารถโหลดข้อมูลจริง" detail="ระบบไม่ใช้ข้อมูลตัวอย่างแทนยอดเงินจริง กรุณาตรวจสอบการเชื่อมต่อและฐานข้อมูลก่อน" action={<button className="button primary" onClick={() => void refresh()}>ลองโหลดอีกครั้ง</button>} /></section> :
           loading && !data.accounts.length ? <Skeleton /> :
           <Suspense fallback={<Skeleton />}>
-            {page === 'dashboard' && <Dashboard onAdd={onAdd} onEdit={onEdit} navigate={navigate} month={month} setMonth={setMonth} />}
-            {page === 'transactions' && <Transactions onAdd={onAdd} onEdit={onEdit} />}
+            {page === 'dashboard' && <Dashboard onAdd={accountId => { setEntryAccount(accountId ?? ''); setForm('new') }} onEdit={onEdit} navigate={navigate} month={month} setMonth={setMonth} selectedAccountId={dashboardAccount} onSelectAccount={setDashboardAccount} />}
+            {page === 'transactions' && <Transactions onAdd={accountId => { setEntryAccount(accountId ?? ''); setForm('new') }} onEdit={onEdit} initialAccount={transactionAccount} />}
             {page === 'review' && <Review onEdit={onEdit} />}
             {page === 'budget' && <Budgets month={month} setMonth={setMonth} />}
             {page === 'goals' && <Goals />}
@@ -131,7 +142,7 @@ export default function App() {
     </div>
     <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button className={page === 'wallets' ? 'active' : ''} onClick={() => navigate('wallets')}><Wallet size={21} /><span>บัญชี</span></button></nav>
     <button className="desktop-quick-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><Plus size={24} /><span>เพิ่มรายการ</span></button>
-    {form && <TransactionForm transaction={form === 'new' ? undefined : form} onClose={() => setForm(null)} onSaved={() => setToast('บันทึกรายการเรียบร้อยแล้ว')} />}
+    {form && <TransactionForm transaction={form === 'new' ? undefined : form} initial={form === 'new' && entryAccount ? { account_id: entryAccount } : undefined} onClose={() => setForm(null)} onSaved={() => setToast('บันทึกรายการเรียบร้อยแล้ว')} />}
     {toast && <div className="toast" role="status">{toast}<button aria-label="ปิดข้อความ" onClick={() => setToast('')}><X size={15} /></button></div>}
     <UndoToast />
   </div>

@@ -1,6 +1,11 @@
 /* The wallet's physical-object palette stays independent of app theme/accent.
    Keep overflow/filter/opacity off 3D parents to preserve depth in Safari. */
 .balance-card-widget { margin: 8px 0 24px; min-width: 0; }
+.wallet-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 4px 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.wallet-total>div>span { display: block; font-size: 13px; color: var(--text); font-weight: 500; }
+.wallet-total small { display: block; font-size: 10px; color: var(--muted); margin-top: 5px; }
+.wallet-total-value { font-size: clamp(23px,3vw,30px); font-weight: 600; letter-spacing: -1px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.recent-account-caption { font-size: 12px; color: var(--muted); margin-top: 5px; overflow-wrap: anywhere; }
 .card-deck-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .card-deck-eyebrow { display: block; font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 2px; margin-bottom: 8px; }
 .card-deck-heading h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--text); font-size: 15px; font-weight: 600; }
@@ -9,7 +14,6 @@
 .balance-card-deck { position: relative; padding: 0 5px; }
 .card-stack-peeks { position: relative; height: 49px; margin: 0 12px; }
 .card-stack-peeks.peek-count-2 { height: 98px; }
-.overview-palette { --card-start: #214e45; --card-end: #0e302d; --card-edge: #8db8a1; }
 .debit-palette-0 { --card-start: #294b67; --card-end: #101f38; --card-edge: #9eb7d0; }
 .debit-palette-1 { --card-start: #675143; --card-end: #302a34; --card-edge: #d2bca1; }
 .debit-palette-2 { --card-start: #4c4769; --card-end: #272538; --card-edge: #bbb0d4; }
