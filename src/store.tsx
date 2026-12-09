@@ -7,6 +7,7 @@ import { emptyData } from './types'
 import type { Data, Draft, Row, Table, Transaction } from './types'
 import { nextMonthly, today, validateDraft } from './lib/finance'
 import { TEST_FIXTURES } from './lib/test-fixtures'
+import { useNotifications } from './components/notifications/Notifications'
 
 const LOCAL_KEY = 'smart-expense-demo-v1'
 const TABLES: Table[] = ['accounts', 'categories', 'transactions', 'budgets', 'recurring_transactions', 'import_logs', 'savings_goals']
@@ -25,7 +26,7 @@ interface Store {
   setRecovery: (value: boolean) => void
   startDemo: () => void
   logout: () => Promise<void>
-  refresh: () => Promise<void>
+  refresh: (feedback?: boolean) => Promise<void>
   save: <T extends Table>(table: T, value: Change, id?: string) => Promise<void>
   remove: (table: Table, id: string) => Promise<void>
   addTransactions: (drafts: Draft[], log?: 'csv' | 'text') => Promise<void>
@@ -52,6 +53,7 @@ function friendlyError(error: unknown): string {
   return raw.message ?? 'เกิดข้อผิดพลาด กรุณาลองใหม่'
 }
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { notify, clear: clearNotifications } = useNotifications()
   const [profileName, setProfileName] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [demo, setDemo] = useState(false)
@@ -78,11 +80,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData(next)
   }
   useEffect(() => {
-    const on = () => setOnline(true)
+    const on = () => { setOnline(true); notify({ title: 'กลับมาออนไลน์แล้ว', tone: 'info' }) }
     const off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
-  }, [])
+  }, [notify])
   useEffect(() => {
     if (!supabase) return
     let alive = true
@@ -98,7 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (feedback = false) => {
     if (!supabase || !userId || demo || identityRef.current !== userId) return
     const token = ++generation.current
     setLoading(true)
@@ -121,12 +123,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setProfileName(profile.full_name)
       setData(Object.fromEntries(results) as unknown as Data)
       setError('')
+      if (feedback) notify({ title: 'อัปเดตข้อมูลล่าสุดแล้ว', tone: 'info' })
     } catch (e) {
       if (token === generation.current) setError(friendlyError(e))
     } finally {
       if (token === generation.current) setLoading(false)
     }
-  }, [demo, userId])
+  }, [demo, userId, notify])
   useEffect(() => {
     if (!userId || demo) return
     setData(emptyData())
@@ -198,6 +201,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refresh()
       }
     })
+    const label: Record<Table,string> = { accounts:'บัญชี', categories:'หมวดหมู่', transactions:'รายการ', budgets:'งบประมาณ', recurring_transactions:'รายการประจำ', savings_goals:'เป้าหมาย', import_logs:'ประวัตินำเข้า' }
+    notify({ title: `${id ? 'อัปเดต' : 'บันทึก'}${label[table]}แล้ว` })
   }
   async function remove(table: Table, id: string) {
     await mutate(async () => {
@@ -214,6 +219,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refresh()
       }
     })
+    if (table !== 'transactions') notify({ title: 'ลบข้อมูลแล้ว' })
   }
   async function addTransactions(drafts: Draft[], log?: 'csv' | 'text') {
     await mutate(async () => {
@@ -240,6 +246,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refresh()
       }
     })
+    if (!log) notify({ title: 'บันทึกรายการเรียบร้อยแล้ว' })
   }
   async function runRecurring() {
     return mutate(async () => {
@@ -322,6 +329,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (e) throw new Error(friendlyError(e))
     }
     generation.current++; setDemo(false); setData(emptyData()); setLoading(false); setError(''); setDeleted(null)
+    clearNotifications()
+    notify({ title: 'ออกจากระบบแล้ว', tone: 'success' })
   }
   return <Context.Provider value={{
     data, session, demo, ready, loading, busy, error, online, recovery, setRecovery, profileName,

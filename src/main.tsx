@@ -10,6 +10,8 @@ import './styles.css'
 import './appearance.css'
 import './app-ui.css'
 import './responsive.css'
+import { NotificationProvider } from './components/notifications/Notifications'
+import './components/notifications/notifications.css'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false }
@@ -29,5 +31,5 @@ update = registerSW({
 })
 window.addEventListener('pwa-apply', () => void update(true))
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><ErrorBoundary><AppearanceProvider><StoreProvider><App /></StoreProvider></AppearanceProvider></ErrorBoundary></StrictMode>,
+  <StrictMode><ErrorBoundary><AppearanceProvider><NotificationProvider><StoreProvider><App /></StoreProvider></NotificationProvider></AppearanceProvider></ErrorBoundary></StrictMode>,
 )

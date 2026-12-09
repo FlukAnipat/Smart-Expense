@@ -6,22 +6,27 @@ import { configured, supabase } from '../lib/supabase'
 import { Notice, Submit } from './ui'
 import { displayName, validLoginName } from '../lib/login-name'
 import { TEST_FIXTURES } from '../lib/test-fixtures'
+import { useNotifications } from './notifications/Notifications'
 
 export function PasswordReset() {
+  const { notify } = useNotifications()
   const { setRecovery } = useStore()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   return <div className="auth-page"><div className="auth-card"><h1>ตั้งรหัสผ่านใหม่</h1><form onSubmit={async e => {
     e.preventDefault(); setBusy(true); setError('')
-    const { error: err } = await supabase!.auth.updateUser({ password })
-    setBusy(false)
-    if (err) setError(err.message)
-    else { setRecovery(false); history.replaceState(null, '', '/') }
+    try {
+      const { error: err } = await supabase!.auth.updateUser({ password })
+      if (err) throw err
+      notify({title:'เปลี่ยนรหัสผ่านแล้ว'}); setRecovery(false); history.replaceState(null, '', '/')
+    } catch (e) { setError((e as Error).message) }
+    finally { setBusy(false) }
   }}><label>รหัสผ่านใหม่<input type="password" minLength={8} required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
     {error && <Notice tone="error">{error}</Notice>}<Submit busy={busy}>เปลี่ยนรหัสผ่าน</Submit></form></div></div>
 }
 export default function Auth() {
+  const { notify, clear } = useNotifications()
   const { startDemo, error: storeError } = useStore()
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
   const [email, setEmail] = useState('')
@@ -48,6 +53,8 @@ export default function Auth() {
           const {error:err}=await supabase.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token})
           if(err) throw err
         }
+        clear()
+        notify({title:'เข้าสู่ระบบสำเร็จ'})
       } else if (mode === 'signup') {
         if (!validLoginName(name)) throw new Error('ชื่อที่แสดงต้องมี 1–80 ตัวอักษร และไม่มี @ หรืออักขระควบคุม')
         const { data, error: err } = await supabase.auth.signUp({
@@ -58,6 +65,7 @@ export default function Auth() {
           throw err
         }
         if (!data.session) setMessage('ส่งลิงก์ยืนยันแล้ว กรุณาตรวจสอบอีเมล (รวมโฟลเดอร์สแปม) ก่อนเข้าสู่ระบบ')
+        else notify({title:'สร้างบัญชีสำเร็จ'})
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin })
         if (err) throw err

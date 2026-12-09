@@ -158,8 +158,6 @@ thead { color: var(--text-secondary); }
 .empty h3 { color: var(--text-secondary); font-size: 15px; }
 .empty p { font-size: 12px; }
 .modal-overlay { background: #07111b99; }
-.toast { background: var(--accent-solid); color: white; }
-.toast button { color: white; }
 .auth-page { background: radial-gradient(ellipse at top left,var(--accent-soft),transparent 65%),var(--page); }
 .auth-story h1 { color: var(--text); }
 .auth-story h1>span, .auth-story>.eyebrow, .auth-card>.eyebrow { color: var(--accent); }

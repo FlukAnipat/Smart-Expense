@@ -4,8 +4,10 @@ import { useStore } from '../store'
 import type { Transaction } from '../types'
 import { currentMonth, download, exportCSV, money, sum, today, total } from '../lib/finance'
 import { TransactionList } from '../components/ui'
+import { useNotifications } from '../components/notifications/Notifications'
 
 export default function Transactions({ onAdd, onEdit, initialAccount = '' }: { onAdd: (accountId?: string) => void; onEdit: (t: Transaction) => void; initialAccount?: string }) {
+  const { reportDownload } = useNotifications()
   const { data } = useStore()
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
@@ -22,7 +24,7 @@ export default function Transactions({ onAdd, onEdit, initialAccount = '' }: { o
   ).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
   const count = Math.max(1, Math.ceil(rows.length / 20)), effectivePage = Math.min(page, count)
   return <>
-    <div className="page-heading"><div><h1>รายการรับ–จ่าย</h1>{account && <p>{data.accounts.find(a => a.id === account)?.name ?? 'บัญชีที่เลือก'}</p>}</div><div className="heading-actions"><button className="button secondary" onClick={() => download(`smart-expense-${today()}.csv`, exportCSV(rows, data.categories, data.accounts), 'text/csv;charset=utf-8')}><Download size={17} /> ส่งออก CSV</button><button className="button primary" onClick={() => onAdd(account || undefined)}><Plus size={18} /> เพิ่มรายการ</button></div></div>
+    <div className="page-heading"><div><h1>รายการรับ–จ่าย</h1>{account && <p>{data.accounts.find(a => a.id === account)?.name ?? 'บัญชีที่เลือก'}</p>}</div><div className="heading-actions"><button className="button secondary" onClick={() => reportDownload(() => download(`smart-expense-${today()}.csv`, exportCSV(rows, data.categories, data.accounts), 'text/csv;charset=utf-8'))}><Download size={17} /> ส่งออก CSV</button><button className="button primary" onClick={() => onAdd(account || undefined)}><Plus size={18} /> เพิ่มรายการ</button></div></div>
     <section className="panel filter-panel">
       <div className="search-field"><Search size={18} /><input aria-label="ค้นหารายการ" value={query} onChange={e => { setQuery(e.target.value); setPage(1) }} placeholder="ค้นหารายละเอียด หมวดหมู่ บัญชี หรือยอดเงิน…" /></div>
       <div className="filter-chips" aria-label="ประเภทรายการ">{[['all', 'ทั้งหมด'], ['expense', 'รายจ่าย'], ['income', 'รายรับ']].map(([id, label]) => <button key={id} type="button" aria-pressed={type === id} className={type === id ? 'selected' : ''} onClick={() => { setType(id); setCategory(''); setPage(1) }}>{label}</button>)}</div>

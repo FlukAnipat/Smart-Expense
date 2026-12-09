@@ -8,8 +8,8 @@ import { entryDefaults, keypadValue, rememberEntry } from '../lib/quick-entry'
 import { Modal, Notice } from './ui'
 import CategoryIcon, { iconGroup } from './CategoryIcon'
 
-export default function TransactionForm({ transaction, initial, onClose, onSaved }: {
-  transaction?: Transaction; initial?: Partial<Draft>; onClose: () => void; onSaved: () => void
+export default function TransactionForm({ transaction, initial, onClose }: {
+  transaction?: Transaction; initial?: Partial<Draft>; onClose: () => void
 }) {
   const { data, demo, session, save, addTransactions, busy } = useStore()
   const userId = demo ? 'local-demo' : session!.user.id
@@ -55,7 +55,7 @@ export default function TransactionForm({ transaction, initial, onClose, onSaved
       if (transaction) await save('transactions', { ...draft, ...(transaction.needs_review ? {needs_review:!reviewed} : {}) }, transaction.id)
       else await addTransactions([draft], draft.source === 'text' ? 'text' : undefined)
       rememberEntry(userId, type, category, account)
-      onSaved(); onClose()
+      onClose()
     } catch (e) { setError((e as Error).message) }
     finally { submitLock.current = false }
   }

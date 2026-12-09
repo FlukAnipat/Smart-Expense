@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import type { ReactNode } from 'react'
-import { X, AlertCircle, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { X, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import type { Transaction } from '../types'
 import { dateLabel, money } from '../lib/finance'
 import CategoryIcon, { iconGroup } from './CategoryIcon'
 import SwipeTransaction from './SwipeTransaction'
+import { alertIcons } from './notifications/Notifications'
+import type { AlertTone } from './notifications/Notifications'
 
 export function Modal({ title, children, onClose, wide = false, variant }: {
   title: string; children: ReactNode; onClose: () => void; wide?: boolean; variant?: 'entry'
@@ -58,8 +60,9 @@ export function Modal({ title, children, onClose, wide = false, variant }: {
     </div>
   </div>, document.body)
 }
-export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'error' | 'success' }) {
-  return <div className={`notice ${tone}`} role={tone === 'error' ? 'alert' : 'status'}><AlertCircle size={18} /><div>{children}</div></div>
+export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: AlertTone }) {
+  const Icon = alertIcons[tone]
+  return <div className={`notice ${tone}`} role={tone === 'error' ? 'alert' : 'status'} aria-atomic="true"><Icon className="notice-icon" size={18} aria-hidden="true" /><div className="notice-content">{children}</div></div>
 }
 export function Submit({ children, busy }: { children: ReactNode; busy: boolean }) {
   return <button type="submit" className="button primary" disabled={busy}>{busy && <LoaderCircle className="spin" size={17} />}{busy ? 'กำลังบันทึก…' : children}</button>
@@ -69,17 +72,20 @@ export function Empty({ title = 'ยังไม่มีรายการ', de
 }) {
   return <div className="empty"><div className="empty-icon"><Inbox size={28} /></div><h3>{title}</h3><p>{detail}</p>{action}</div>
 }
-export function ConfirmDelete({ title, onConfirm, onClose }: { title: string; onConfirm: () => Promise<void>; onClose: () => void }) {
+export function ConfirmDelete({ title, onConfirm, onClose, actionLabel = 'ลบข้อมูล', dialogTitle = 'ยืนยันการลบ', description }: {
+  title: string; onConfirm: () => Promise<void>; onClose: () => void; actionLabel?: string; dialogTitle?: string; description?: string
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <Modal title="ยืนยันการลบ" onClose={() => { if (!busy) onClose() }}>
-    <p className="muted">ต้องการลบ “{title}” หรือไม่? การลบไม่สามารถย้อนกลับได้</p>
+  return <Modal title={dialogTitle} onClose={() => { if (!busy) onClose() }}>
+    <div className="confirmation-symbol"><Trash2 size={25} aria-hidden="true" /></div>
+    <p className="confirmation-description">{description ?? <>ต้องการลบ “{title}” หรือไม่?<small>การลบนี้ไม่สามารถย้อนกลับได้</small></>}</p>
     {error && <Notice tone="error">{error}</Notice>}
     <div className="form-actions"><button className="button secondary" disabled={busy} onClick={onClose}>ยกเลิก</button>
       <button className="button danger" disabled={busy} onClick={async () => {
         setBusy(true); setError('')
         try { await onConfirm(); onClose() } catch (e) { setError((e as Error).message); setBusy(false) }
-      }}>{busy ? 'กำลังลบ…' : 'ลบข้อมูล'}</button></div>
+      }}>{busy ? 'กำลังดำเนินการ…' : actionLabel}</button></div>
   </Modal>
 }
 export function TransactionList({ rows, onEdit, compact = false, onAdd }: { rows: Transaction[]; onEdit: (t: Transaction) => void; compact?: boolean; onAdd?: () => void }) {

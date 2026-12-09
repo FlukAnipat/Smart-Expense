@@ -10,6 +10,7 @@ import TransactionForm from './components/TransactionForm'
 import { ThemeToggle } from './components/AppearanceControls'
 import Skeleton from './components/Skeleton'
 import UndoToast from './components/UndoToast'
+import { useNotifications } from './components/notifications/Notifications'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Transactions = lazy(() => import('./pages/Transactions'))
@@ -43,7 +44,9 @@ function getTransactionAccount() {
   return getPage() === 'transactions' ? new URLSearchParams(location.hash.split('?')[1] ?? '').get('account') ?? '' : ''
 }
 export default function App() {
-  const { data, demo, session, ready, error, online, loading, logout, refresh, recovery, profileName } = useStore()
+  const { notify } = useNotifications()
+  const { data, demo, session, ready, error, online, loading, logout, refresh: reload, recovery, profileName } = useStore()
+  const refresh = () => reload(true)
   const [page, setPage] = useState(getPage)
   const [menu, setMenu] = useState(false)
   const [month, setMonth] = useState(currentMonth())
@@ -52,7 +55,6 @@ export default function App() {
   const [transactionAccount, setTransactionAccount] = useState(getTransactionAccount)
   const [dashboardAccount, setDashboardAccount] = useState('')
   useEffect(() => { setDashboardAccount('') }, [demo, session?.user.id])
-  const [toast, setToast] = useState('')
   const [update, setUpdate] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
   const launchIdentity = useRef<string | null>(null)
@@ -71,7 +73,6 @@ export default function App() {
     window.addEventListener('hashchange', hash); window.addEventListener('pwa-update', available)
     return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('pwa-update', available) }
   }, [])
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timer) }, [toast])
   useEffect(() => {
     if (!menu) return
     const previous = document.activeElement as HTMLElement | null
@@ -116,10 +117,10 @@ export default function App() {
       <div className="sidebar-bottom"><div className="sidebar-promo"><span className="promo-leaf">✦</span><strong>เล็กน้อยในทุกวัน<br />สู่เป้าหมายที่ยิ่งใหญ่</strong><p>เริ่มจากการรู้ว่าเงินไปไหน</p><button onClick={() => navigate('budget')}>วางแผนงบประมาณ <ChevronRight size={15} /></button></div><div className="local-status">{demo ? <Laptop size={15} /> : <Cloud size={15} />}<span>{demo ? 'โหมดทดลอง · บนอุปกรณ์นี้' : 'เชื่อมต่อ Supabase'}</span><i className="live-dot" /></div></div>
     </aside>
     <div className="app-content" inert={menu}>
-      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMenu(!menu)} aria-label="เปิดเมนู" aria-expanded={menu}><Menu size={23} /></button><span className="breadcrumb"><span>พื้นที่ของฉัน</span> <ChevronRight size={13} /> <strong>{active.label}</strong></span></div><div className="topbar-right"><span className={`connection-pill ${!online ? 'offline' : ''}`}>{online ? <span className="live-dot" /> : <WifiOff size={13} />}{demo ? 'ทดลอง' : online ? 'เชื่อมต่อแล้ว' : 'ออฟไลน์'}</span><ThemeToggle />{!demo && <button className="icon-button" aria-label="รีเฟรชข้อมูล" title="รีเฟรชข้อมูล" onClick={() => void refresh()} disabled={loading}><RefreshCw size={17} className={loading ? 'spin' : ''} /></button>}<div className="topbar-divider" /><div className="user-avatar">{userName.slice(0, 1)}</div><div className="user-info"><strong>{userName}</strong><small>{demo ? 'ข้อมูลตัวอย่าง · ไม่ใช่ยอดเงินจริง' : 'บัญชีส่วนตัว'}</small></div><button className="icon-button" aria-label="ออกจากระบบ" title="ออกจากระบบ" onClick={() => void logout().catch(e => setToast((e as Error).message))}><LogOut size={17} /></button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMenu(!menu)} aria-label="เปิดเมนู" aria-expanded={menu}><Menu size={23} /></button><span className="breadcrumb"><span>พื้นที่ของฉัน</span> <ChevronRight size={13} /> <strong>{active.label}</strong></span></div><div className="topbar-right"><span className={`connection-pill ${!online ? 'offline' : ''}`}>{online ? <span className="live-dot" /> : <WifiOff size={13} />}{demo ? 'ทดลอง' : online ? 'เชื่อมต่อแล้ว' : 'ออฟไลน์'}</span><ThemeToggle />{!demo && <button className="icon-button" aria-label="รีเฟรชข้อมูล" title="รีเฟรชข้อมูล" onClick={() => void refresh()} disabled={loading}><RefreshCw size={17} className={loading ? 'spin' : ''} /></button>}<div className="topbar-divider" /><div className="user-avatar">{userName.slice(0, 1)}</div><div className="user-info"><strong>{userName}</strong><small>{demo ? 'ข้อมูลตัวอย่าง · ไม่ใช่ยอดเงินจริง' : 'บัญชีส่วนตัว'}</small></div><button className="icon-button" aria-label="ออกจากระบบ" title="ออกจากระบบ" onClick={() => void logout().catch(() => notify({title:'ออกจากระบบไม่สำเร็จ',description:'ตรวจการเชื่อมต่อแล้วลองอีกครั้ง',tone:'error'}))}><LogOut size={17} /></button></div></header>
       <main id="main" className="main-content">
         {demo && <div className="demo-banner"><Laptop size={15} /><span>โหมดทดลอง: ข้อมูลตัวอย่างเก็บเฉพาะเบราว์เซอร์นี้ ไม่ซิงก์ข้ามอุปกรณ์</span><button onClick={() => void logout()}>ใช้บัญชีจริง <ChevronRight size={13} /></button></div>}
-        {!online && <Notice><WifiOff size={16} /> ไม่มีอินเทอร์เน็ต {demo ? 'โหมดทดลองยังบันทึกบนเครื่องได้' : 'เชื่อมต่ออินเทอร์เน็ตก่อนโหลดหรือบันทึกข้อมูล ยอดที่แสดงอาจไม่ใช่ยอดล่าสุด'}</Notice>}
+        {!online && <Notice tone="warning"><WifiOff size={16} /> ไม่มีอินเทอร์เน็ต {demo ? 'โหมดทดลองยังบันทึกบนเครื่องได้' : 'เชื่อมต่ออินเทอร์เน็ตก่อนโหลดหรือบันทึกข้อมูล ยอดที่แสดงอาจไม่ใช่ยอดล่าสุด'}</Notice>}
         {error && <Notice tone="error">{error} <button className="text-button" onClick={() => void refresh()}>ลองอีกครั้ง</button></Notice>}
         {update && <Notice>มีเวอร์ชันใหม่ กรุณาบันทึกงานก่อนอัปเดต <button className="text-button" onClick={() => window.dispatchEvent(new Event('pwa-apply'))}>อัปเดตตอนนี้</button></Notice>}
         {!demo && error && !data.accounts.length ? <section className="panel"><Empty title="ยังไม่สามารถโหลดข้อมูลจริง" detail="ระบบไม่ใช้ข้อมูลตัวอย่างแทนยอดเงินจริง กรุณาตรวจสอบการเชื่อมต่อและฐานข้อมูลก่อน" action={<button className="button primary" onClick={() => void refresh()}>ลองโหลดอีกครั้ง</button>} /></section> :
@@ -142,8 +143,7 @@ export default function App() {
     </div>
     <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button className={page === 'wallets' ? 'active' : ''} onClick={() => navigate('wallets')}><Wallet size={21} /><span>บัญชี</span></button></nav>
     <button className="desktop-quick-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><Plus size={24} /><span>เพิ่มรายการ</span></button>
-    {form && <TransactionForm transaction={form === 'new' ? undefined : form} initial={form === 'new' && entryAccount ? { account_id: entryAccount } : undefined} onClose={() => setForm(null)} onSaved={() => setToast('บันทึกรายการเรียบร้อยแล้ว')} />}
-    {toast && <div className="toast" role="status">{toast}<button aria-label="ปิดข้อความ" onClick={() => setToast('')}><X size={15} /></button></div>}
+    {form && <TransactionForm transaction={form === 'new' ? undefined : form} initial={form === 'new' && entryAccount ? { account_id: entryAccount } : undefined} onClose={() => setForm(null)} />}
     <UndoToast />
   </div>
 }

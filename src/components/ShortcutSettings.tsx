@@ -102,7 +102,7 @@ export default function ShortcutSettings() {
       <button type="button" className="button secondary" disabled={!d.active || busy} onClick={() => setRevoke(d)}>ปิดการเชื่อมต่อ</button>
     </div>)}</div>
     <p className="fine-print">แจ้งเตือนคือข้อมูลจากอุปกรณ์ ไม่ใช่ API ยืนยันของธนาคาร ข้อความที่ยอด/ประเภท/บัญชี/วัน/นาทีเหมือนกันจะถือว่าซ้ำ อาจต้องตรวจรายการจริงที่เกิดเหมือนกันในนาทีเดียว และรายการที่บันทึกด้วยมือ/CSV ไม่ถูกจับซ้ำข้ามช่องทางอัตโนมัติ</p>
-    {revoke && <ConfirmDelete title={`สิทธิ์ของ ${revoke.name} (ปิดรับข้อมูลใหม่ ไม่ลบธุรกรรมเดิม)`} onClose={() => setRevoke(null)} onConfirm={async () => {
+    {revoke && <ConfirmDelete title={revoke.name} dialogTitle="ปิดการเชื่อมต่ออุปกรณ์" actionLabel="ปิดการเชื่อมต่อ" description="อุปกรณ์นี้จะส่งรายการใหม่ไม่ได้ ธุรกรรมเดิมยังอยู่ หากต้องการเชื่อมอีกครั้งให้สร้าง token ใหม่" onClose={() => setRevoke(null)} onConfirm={async () => {
       const { error: e } = await supabase!.rpc('revoke_shortcut_device', { p_id: revoke.id })
       if (e) throw e
       setToken(''); await load()

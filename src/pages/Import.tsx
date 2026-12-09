@@ -4,8 +4,10 @@ import { useStore } from '../store'
 import type { Draft } from '../types'
 import { download, exportCSV, fingerprint, money, parseBankText, parseCSV, sameTransaction, suggestCategory, today, validateDraft } from '../lib/finance'
 import { Notice } from '../components/ui'
+import { useNotifications } from '../components/notifications/Notifications'
 
 export default function ImportPage() {
+  const { reportDownload } = useNotifications()
   const { data, addTransactions, busy } = useStore()
   const [tab, setTab] = useState<'text' | 'csv'>('text')
   const [text, setText] = useState('')
@@ -75,7 +77,7 @@ export default function ImportPage() {
       account_id: data.accounts[0]?.id ?? '', note: 'มื้อกลางวัน',
       source: 'csv', import_key: null, created_at: new Date().toISOString(),
     }], data.categories, data.accounts)
-    download('smart-expense-template.csv', csv, 'text/csv;charset=utf-8')
+    reportDownload(() => download('smart-expense-template.csv', csv, 'text/csv;charset=utf-8'))
   }
   return <>
     <div className="page-heading"><div><h1>นำเข้ารายการอัตโนมัติ</h1><p>วางข้อความหรืออัปโหลด CSV แล้วตรวจสอบก่อนบันทึก</p></div></div>

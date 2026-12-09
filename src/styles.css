@@ -276,8 +276,6 @@ td:not(:first-child),th:not(:first-child){text-align:right}
 .empty-icon{padding:14px;border-radius:50%;background:#f3f7f3;color:#b0c3b2}
 .empty h3{font-size:14px;font-weight:500;color:#849a89}
 .empty p{font-size:11px;line-height:1.8;max-width:270px}
-.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:18px;background:#214e3b;color:white;box-shadow:0 6px 24px #193a342b;padding:16px 22px;border-radius:10px;font-size:13px;max-width:calc(100% - 30px);line-height:1.8}
-.toast button{background:transparent;border:0;color:#b9d5c6;display:flex}
 .auth-page{min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:100px;padding:55px 35px;background:radial-gradient(ellipse at top left,#e8f0e8 0,transparent 50%),#f7f9f6}
 .auth-story{width:445px;align-self:stretch;max-height:900px;display:flex;flex-direction:column;justify-content:center}
 .auth-story .brand{margin-bottom:65px}
@@ -429,7 +427,6 @@ td:not(:first-child),th:not(:first-child){text-align:right}
   .form-grid{gap:11px}
   .form-actions{gap:9px;flex-wrap:wrap}
   .form-actions .button{font-size:12px}
-  .toast{bottom:calc(88px + env(safe-area-inset-bottom));font-size:12px;padding:14px 18px;width:max-content}
   .recurring-bar{flex-direction:column;align-items:stretch;padding:19px}
   .recurring-bar .button{font-size:12px}
   .recurring-row{gap:9px;flex-wrap:wrap}
