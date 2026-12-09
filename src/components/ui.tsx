@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import type { ReactNode } from 'react'
-import { X, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { X, LoaderCircle, Trash2, Pencil, Inbox, MoreHorizontal, ArrowDownLeft, ArrowUpRight, TriangleAlert } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import type { Transaction } from '../types'
@@ -75,30 +75,43 @@ export function Empty({ title = 'ยังไม่มีรายการ', de
 export function ConfirmDelete({ title, onConfirm, onClose, actionLabel = 'ลบข้อมูล', dialogTitle = 'ยืนยันการลบ', description }: {
   title: string; onConfirm: () => Promise<void>; onClose: () => void; actionLabel?: string; dialogTitle?: string; description?: string
 }) {
+  return <ConfirmAction title={dialogTitle} actionLabel={actionLabel} destructive onConfirm={onConfirm} onClose={onClose}
+    description={description ?? <>ต้องการลบ “{title}” หรือไม่?<small>การลบนี้ไม่สามารถย้อนกลับได้</small></>} />
+}
+export function ConfirmAction({ title, description, actionLabel, onConfirm, onClose, destructive = false }: {
+  title: string; description: ReactNode; actionLabel: string; onConfirm: () => Promise<void>; onClose: () => void; destructive?: boolean
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <Modal title={dialogTitle} onClose={() => { if (!busy) onClose() }}>
-    <div className="confirmation-symbol"><Trash2 size={25} aria-hidden="true" /></div>
-    <p className="confirmation-description">{description ?? <>ต้องการลบ “{title}” หรือไม่?<small>การลบนี้ไม่สามารถย้อนกลับได้</small></>}</p>
+  const lock = useRef(false)
+  const Icon = destructive ? Trash2 : TriangleAlert
+  return <Modal title={title} onClose={() => { if (!lock.current) onClose() }}>
+    <div className={`confirmation-symbol ${destructive ? '' : 'confirmation-warning'}`}><Icon size={25} aria-hidden="true" /></div>
+    <p className="confirmation-description">{description}</p>
     {error && <Notice tone="error">{error}</Notice>}
     <div className="form-actions"><button className="button secondary" disabled={busy} onClick={onClose}>ยกเลิก</button>
-      <button className="button danger" disabled={busy} onClick={async () => {
+      <button className={`button ${destructive ? 'danger' : 'primary'}`} disabled={busy} onClick={async () => {
+        if (lock.current) return
+        lock.current = true
         setBusy(true); setError('')
         try { await onConfirm(); onClose() } catch (e) { setError((e as Error).message); setBusy(false) }
+        finally { lock.current = false }
       }}>{busy ? 'กำลังดำเนินการ…' : actionLabel}</button></div>
   </Modal>
 }
 export function TransactionList({ rows, onEdit, compact = false, onAdd }: { rows: Transaction[]; onEdit: (t: Transaction) => void; compact?: boolean; onAdd?: () => void }) {
   const { data, deleteTransaction, busy } = useStore()
   const [revealed, setRevealed] = useState<string | null>(null)
-  const [error, setError] = useState('')
-  async function erase(t: Transaction) {
-    setError('')
-    try { await deleteTransaction(t) } catch (e) { setError((e as Error).message) }
+  const [deleting, setDeleting] = useState<Transaction | null>(null)
+  function erase(t: Transaction) {
+    setRevealed(null)
+    setDeleting(t)
   }
   if (!rows.length) return <Empty title="เพิ่มรายการแรกของคุณ" detail="เริ่มจากกาแฟหนึ่งแก้ว หรือรายรับวันนี้ก็ได้" action={onAdd && <button className="button primary" onClick={onAdd}>เพิ่มรายการ</button>} />
   return <>
-    {error && <Notice tone="error">{error}</Notice>}
+    {deleting && <ConfirmAction title="ยืนยันการลบรายการ" actionLabel="ลบรายการ" destructive
+      description={<>ต้องการลบ “{deleting.note || data.categories.find(c => c.id === deleting.category_id)?.name || 'รายการรับ–จ่าย'}” จำนวน {money(deleting.amount)} บาท หรือไม่?<small>ยอดบัญชีและรายงานจะเปลี่ยนตามรายการที่ลบ หลังลบยังสามารถกดย้อนกลับได้</small></>}
+      onClose={() => setDeleting(null)} onConfirm={() => deleteTransaction(deleting)} />}
     <div className="transaction-list">{rows.map(t => {
       const category = data.categories.find(c => c.id === t.category_id)
       return <SwipeTransaction key={t.id} label={t.note || category?.name || 'รายการ'} disabled={busy} open={revealed === t.id} onOpen={value => setRevealed(value ? t.id : null)} onDelete={() => void erase(t)}><div className="transaction-row">

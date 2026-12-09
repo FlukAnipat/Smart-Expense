@@ -5,7 +5,7 @@ import type { Kind, Transaction } from '../types'
 import { dateLabel, money, sum } from '../lib/finance'
 import CategoryIcon from '../components/CategoryIcon'
 import { pendingReview } from '../lib/review'
-import { Empty, Notice } from '../components/ui'
+import { ConfirmAction, Empty, Notice } from '../components/ui'
 import './Review.css'
 
 export default function Review({onEdit}:{onEdit:(transaction:Transaction)=>void}) {
@@ -18,13 +18,21 @@ export default function Review({onEdit}:{onEdit:(transaction:Transaction)=>void}
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
   const [account,setAccount]=useState('')
+  const [confirmReview,setConfirmReview]=useState(false)
   const all=pendingReview(data.transactions)
   const rows=all.filter(t=>t.type===type && (!account || t.account_id===account))
   const visible=rows.slice(0,200)
   const ids=selected.filter(id=>rows.some(t=>t.id===id))
   const categories=data.categories.filter(c=>c.type===type)
   const selectedTotal=sum(rows.filter(t=>ids.includes(t.id)).map(t=>t.amount))
+  async function applyReview() {
+    await reviewTransactions(ids,category,replaceNote?note:undefined)
+    setMessage(`จัดหมวดแล้ว ${ids.length} รายการ ยอดเงินไม่เปลี่ยน`);setSelected([]);setNote('');setReplaceNote(false)
+  }
   return <div className="review-page">
+    {confirmReview && <ConfirmAction title="ยืนยันการจัดหมวด" actionLabel="ยืนยันจัดหมวด"
+      description={<>จะเปลี่ยนหมวดเป็น “{categories.find(c=>c.id===category)?.name}” ให้ {ids.length} รายการ<small>{replaceNote ? 'หมายเหตุเดิมของทุกรายการที่เลือกจะถูกแทนที่ด้วยข้อความใหม่ ' : ''}ยอดเงินจะไม่เปลี่ยน</small></>}
+      onClose={()=>setConfirmReview(false)} onConfirm={applyReview} />}
     <div className="page-heading"><div><h1>รอจัดหมวด</h1></div><span className="review-count"><Inbox size={17}/>{all.length} รายการรอตรวจ</span></div>
     <div className="review-assurance"><ShieldCheck size={19}/><div><strong>ยอดเงินเข้าบัญชีแล้ว ไม่ต้องบันทึกซ้ำ</strong><span>การจัดหมวดเปลี่ยนเฉพาะรายละเอียด ไม่เปลี่ยนยอดเงิน</span></div></div>
     {message && <Notice tone="success">{message}</Notice>}
@@ -44,9 +52,9 @@ export default function Review({onEdit}:{onEdit:(transaction:Transaction)=>void}
       </section>
       <form className="panel review-controls" onSubmit={async e=>{
         e.preventDefault();setError('');setMessage('')
+        if (ids.length > 1 || replaceNote) {setConfirmReview(true);return}
         try {
-          await reviewTransactions(ids,category,replaceNote?note:undefined)
-          setMessage(`จัดหมวดแล้ว ${ids.length} รายการ ยอดเงินไม่เปลี่ยน`);setSelected([]);setNote('');setReplaceNote(false)
+          await applyReview()
         } catch(e) {setError((e as Error).message)}
       }}>
         <div className="review-editor-heading"><span className="review-editor-icon"><Tags size={22}/></span><div><h2>จัดหมวดที่เลือก</h2><p>{ids.length ? `เลือกแล้ว ${ids.length} รายการ` : 'เริ่มจากเลือกรายการทางด้านบน'}</p></div></div>

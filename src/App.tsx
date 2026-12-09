@@ -5,7 +5,7 @@ import { useStore } from './store'
 import type { Transaction } from './types'
 import { currentMonth } from './lib/finance'
 import Auth, { PasswordReset } from './components/Auth'
-import { Empty, Notice } from './components/ui'
+import { ConfirmAction, Empty, Notice } from './components/ui'
 import TransactionForm from './components/TransactionForm'
 import { ThemeToggle } from './components/AppearanceControls'
 import Skeleton from './components/Skeleton'
@@ -45,7 +45,10 @@ function getTransactionAccount() {
 }
 export default function App() {
   const { notify } = useNotifications()
-  const { data, demo, session, ready, error, online, loading, logout, refresh: reload, recovery, profileName } = useStore()
+  const { data, demo, session, ready, error, online, loading, logout: performLogout, refresh: reload, recovery, profileName } = useStore()
+  const [confirmLogout, setConfirmLogout] = useState(false)
+  const [confirmUpdate, setConfirmUpdate] = useState(false)
+  async function logout() { setConfirmLogout(true) }
   const refresh = () => reload(true)
   const [page, setPage] = useState(getPage)
   const [menu, setMenu] = useState(false)
@@ -122,7 +125,7 @@ export default function App() {
         {demo && <div className="demo-banner"><Laptop size={15} /><span>โหมดทดลอง: ข้อมูลตัวอย่างเก็บเฉพาะเบราว์เซอร์นี้ ไม่ซิงก์ข้ามอุปกรณ์</span><button onClick={() => void logout()}>ใช้บัญชีจริง <ChevronRight size={13} /></button></div>}
         {!online && <Notice tone="warning"><WifiOff size={16} /> ไม่มีอินเทอร์เน็ต {demo ? 'โหมดทดลองยังบันทึกบนเครื่องได้' : 'เชื่อมต่ออินเทอร์เน็ตก่อนโหลดหรือบันทึกข้อมูล ยอดที่แสดงอาจไม่ใช่ยอดล่าสุด'}</Notice>}
         {error && <Notice tone="error">{error} <button className="text-button" onClick={() => void refresh()}>ลองอีกครั้ง</button></Notice>}
-        {update && <Notice>มีเวอร์ชันใหม่ กรุณาบันทึกงานก่อนอัปเดต <button className="text-button" onClick={() => window.dispatchEvent(new Event('pwa-apply'))}>อัปเดตตอนนี้</button></Notice>}
+        {update && <Notice>มีเวอร์ชันใหม่ กรุณาบันทึกงานก่อนอัปเดต <button className="text-button" onClick={() => setConfirmUpdate(true)}>อัปเดตตอนนี้</button></Notice>}
         {!demo && error && !data.accounts.length ? <section className="panel"><Empty title="ยังไม่สามารถโหลดข้อมูลจริง" detail="ระบบไม่ใช้ข้อมูลตัวอย่างแทนยอดเงินจริง กรุณาตรวจสอบการเชื่อมต่อและฐานข้อมูลก่อน" action={<button className="button primary" onClick={() => void refresh()}>ลองโหลดอีกครั้ง</button>} /></section> :
           loading && !data.accounts.length ? <Skeleton /> :
           <Suspense fallback={<Skeleton />}>
@@ -143,6 +146,12 @@ export default function App() {
     </div>
     <nav className="mobile-nav" aria-label="เมนูมือถือ" inert={menu}><button className={page === 'dashboard' ? 'active' : ''} onClick={() => navigate('dashboard')}><LayoutDashboard size={21} /><span>ภาพรวม</span></button><button className={page === 'transactions' ? 'active' : ''} onClick={() => navigate('transactions')}><ArrowLeftRight size={21} /><span>รายการ</span></button><button className="mobile-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><span><Plus size={26} /></span></button><button className={page === 'reports' ? 'active' : ''} onClick={() => navigate('reports')}><ChartNoAxesCombined size={21} /><span>รายงาน</span></button><button className={page === 'wallets' ? 'active' : ''} onClick={() => navigate('wallets')}><Wallet size={21} /><span>บัญชี</span></button></nav>
     <button className="desktop-quick-add" aria-label="เพิ่มรายการใหม่" onClick={onAdd}><Plus size={24} /><span>เพิ่มรายการ</span></button>
+    {confirmLogout && <ConfirmAction title="ยืนยันการออกจากระบบ" actionLabel="ออกจากระบบ"
+      description="ต้องการออกจากระบบหรือไม่? ข้อมูลที่บันทึกแล้วจะไม่ถูกลบ และต้องเข้าสู่ระบบอีกครั้งเพื่อใช้งาน"
+      onClose={() => setConfirmLogout(false)} onConfirm={performLogout} />}
+    {confirmUpdate && <ConfirmAction title="ยืนยันการอัปเดตแอป" actionLabel="อัปเดตและโหลดใหม่"
+      description="แอปจะโหลดหน้าใหม่ ข้อมูลที่ยังไม่ได้กดบันทึกอาจหาย กรุณาบันทึกงานก่อนดำเนินการ"
+      onClose={() => setConfirmUpdate(false)} onConfirm={async () => { window.dispatchEvent(new Event('pwa-apply')) }} />}
     {form && <TransactionForm transaction={form === 'new' ? undefined : form} initial={form === 'new' && entryAccount ? { account_id: entryAccount } : undefined} onClose={() => setForm(null)} />}
     <UndoToast />
   </div>

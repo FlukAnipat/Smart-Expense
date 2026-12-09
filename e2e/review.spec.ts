@@ -27,6 +27,8 @@ test('reviews bank transactions individually and in bulk without changing balanc
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await page.screenshot({path:`test-results/review-selected-${test.info().project.name}.png`,fullPage:true})
   await page.getByRole('button',{name:'จัดหมวด 1 รายการ',exact:true}).click()
+  await expect(page.getByRole('dialog')).toContainText('หมายเหตุเดิม')
+  await page.getByRole('dialog').getByRole('button',{name:'ยืนยันจัดหมวด',exact:true}).click()
   await expect(page.getByText('จัดหมวดครบแล้ว', {exact:true})).toBeVisible()
   const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.map((t:{id:string,amount:number,account_id:string,date:string})=>({id:t.id,amount:t.amount,account_id:t.account_id,date:t.date})))
   expect(after).toEqual(before)

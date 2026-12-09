@@ -3,7 +3,7 @@ import { Plus, Repeat2, Play, Pause, Trash2 } from 'lucide-react'
 import { useStore } from '../store'
 import type { Kind } from '../types'
 import { money, today, validAmount, validDate } from '../lib/finance'
-import { ConfirmDelete, Empty, Modal, Notice, Submit } from '../components/ui'
+import { ConfirmAction, ConfirmDelete, Empty, Modal, Notice, Submit } from '../components/ui'
 
 export default function Recurring() {
   const { data, save, remove, runRecurring, busy } = useStore()
@@ -16,6 +16,7 @@ export default function Recurring() {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [confirmRun, setConfirmRun] = useState(false)
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   const due = data.recurring_transactions.filter(r => r.active && r.next_due <= today()).length
   const act = async (fn: () => Promise<void>) => {
@@ -25,7 +26,12 @@ export default function Recurring() {
   return <>
     <div className="page-heading"><div><h1>รายการประจำ</h1></div><button className="button primary" onClick={() => { setOpen(true); setError('') }}><Plus size={18} /> เพิ่มรายการประจำ</button></div>
     <Notice>รายการประจำทำงานเมื่อคุณกด “บันทึกรายการที่ถึงกำหนด” ไม่ได้ทำงานเบื้องหลังขณะปิดเว็บ วันที่ 29–31 จะเลื่อนไปวันสุดท้ายของเดือนสั้น และกลับวันเดิมในเดือนถัดไป</Notice>
-    <div className="recurring-bar"><span><Repeat2 size={20} /> ถึงกำหนด {due} กฎรายการ</span><button className="button primary" disabled={busy || !due} onClick={() => void act(async () => { const count = await runRecurring(); setMessage(`บันทึก ${count} รายการแล้ว (สูงสุด 120 งวดต่อกฎ/ครั้ง)`) })}><Play size={16} /> บันทึกรายการที่ถึงกำหนด</button></div>
+    <div className="recurring-bar"><span><Repeat2 size={20} /> ถึงกำหนด {due} กฎรายการ</span><button className="button primary" disabled={busy || !due} onClick={() => setConfirmRun(true)}><Play size={16} /> บันทึกรายการที่ถึงกำหนด</button></div>
+    {confirmRun && <ConfirmAction title="ยืนยันบันทึกรายการประจำ" actionLabel="ยืนยันบันทึก"
+      description={<>จะสร้างรายรับ–รายจ่ายจาก {due} กฎที่ถึงกำหนด รวมงวดค้างย้อนหลังสูงสุด 120 งวดต่อกฎ<small>ยอดบัญชีและรายงานจะเปลี่ยนตามรายการที่สร้าง</small></>}
+      onClose={() => setConfirmRun(false)} onConfirm={async () => {
+        const count = await runRecurring(); setMessage(`บันทึก ${count} รายการแล้ว (สูงสุด 120 งวดต่อกฎ/ครั้ง)`)
+      }} />}
     {error && !open && <Notice tone="error">{error}</Notice>}{message && <Notice tone="success">{message}</Notice>}
     <section className="panel">{!data.recurring_transactions.length ? <Empty title="ยังไม่มีรายการประจำ" detail="เพิ่มค่าใช้จ่ายหรือรายรับที่เกิดซ้ำทุกเดือน" /> : data.recurring_transactions.map(r => <div className="recurring-row" key={r.id}>
       <span className="wallet-symbol"><Repeat2 size={22} /></span><div className="recurring-description"><strong>{r.note || data.categories.find(c => c.id === r.category_id)?.name}</strong><small>ครั้งถัดไป {r.next_due} · {data.accounts.find(a => a.id === r.account_id)?.name}</small></div><strong className={r.type === 'income' ? 'positive' : 'negative'}>{r.type === 'income' ? '+' : '−'}{money(r.amount)}</strong><button className="icon-button" disabled={busy} aria-label={r.active ? 'หยุดรายการประจำ' : 'เปิดรายการประจำ'} onClick={() => void act(() => save('recurring_transactions', { active: !r.active }, r.id))}>{r.active ? <Pause size={17} /> : <Play size={17} />}</button><button className="icon-button delete" aria-label="ลบรายการประจำ" onClick={() => setDeleting({ id: r.id, name: r.note || 'รายการประจำ' })}><Trash2 size={17} /></button>

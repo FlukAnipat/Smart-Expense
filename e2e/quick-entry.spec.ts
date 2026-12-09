@@ -42,7 +42,7 @@ test('keypad, category chips and repeat last entry do not save until confirmed',
   expect(rows).toHaveLength(JSON.parse(before!).transactions.length + 1)
 })
 
-test('full left swipe deletes without a popup and Undo restores the same row and balance', async ({ page }) => {
+test('full left swipe asks before deleting and Undo restores the same row and balance', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
   await dismissLaunchEntry(page)
@@ -57,6 +57,10 @@ test('full left swipe deletes without a popup and Undo restores the same row and
   await page.mouse.down()
   await page.mouse.move(box.x + 5, y, { steps: 8 })
   await page.mouse.up()
+  const confirm = page.getByRole('dialog', { name: 'ยืนยันการลบรายการ' })
+  await expect(confirm).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.length)).toBe(before.length)
+  await confirm.getByRole('button', { name: 'ลบรายการ', exact: true }).click()
   await expect(page.locator('.undo-toast')).toBeVisible()
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('smart-expense-demo-v1')!).transactions.length)).toBe(before.length - 1)

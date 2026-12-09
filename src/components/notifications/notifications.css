@@ -12,6 +12,7 @@
 .notice>.notice-icon { flex-shrink: 0; margin-top: 3px; color: var(--notice-color); }.notice>.notice-content { min-width: 0; overflow-wrap: anywhere; }
 .confirmation-symbol { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 17px; color: var(--danger); background: color-mix(in srgb,var(--danger) 10%,transparent); margin-bottom: 16px; }
 .confirmation-description { font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; color: var(--text); }.confirmation-description small { display: block; color: var(--muted); font-size: 12px; margin-top: 8px; }
+.confirmation-symbol.confirmation-warning { color: var(--warning); background: color-mix(in srgb,var(--warning) 10%,transparent); }
 .undo-toast { border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 30px #00000020; }.undo-toast strong { display: flex; align-items: center; gap: 7px; }
 @keyframes alert-arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 @media(max-width:760px) { .app-alert-stack { top: calc(env(safe-area-inset-top) + 70px); right: max(12px,env(safe-area-inset-right)); left: max(12px,env(safe-area-inset-left)); width: auto; max-height: 50dvh; overflow-y: auto; }.app-alert { padding: 12px 8px 12px 12px; gap: 9px; }.app-alert-content strong { font-size: 12px; }.app-alert-content p { font-size: 11px; } }
