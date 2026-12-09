@@ -10,23 +10,21 @@ for (const [name, width, height] of [
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'ยินดีต้อนรับกลับมา' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    if (width <= 760) await expect(page.getByLabel('ชื่อผู้ใช้หรืออีเมล')).toHaveCSS('font-size', '16px')
     await page.getByRole('button', { name: 'ลองใช้โหมดทดลอง' }).click()
     await dismissLaunchEntry(page)
     const pages = [
       ['dashboard', 'ภาพรวมการเงิน'], ['transactions', 'รายการรับ–จ่าย'], ['review', 'รอจัดหมวด'],
       ['budget', 'งบประมาณ'], ['goals', 'เป้าหมายที่อยากได้'], ['reports', 'รายงานและวิเคราะห์'],
       ['wallets', 'บัญชีเงินของฉัน'], ['categories', 'หมวดหมู่'], ['recurring', 'รายการประจำ'],
-      ['import', 'นำเข้ารายการ'], ['settings', 'ตั้งค่าและสำรองข้อมูล'],
+      ['import', 'นำเข้ารายการอัตโนมัติ'], ['settings', 'ตั้งค่าและสำรองข้อมูล'],
     ]
     for (const [id, title] of pages) {
       await page.goto(`/#${id}`)
       await expect(page.locator('main h1')).toHaveText(title)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow: ${id}`).toBe(true)
     }
-    if (width <= 760) {
-      const inputSize = await page.getByLabel('ชื่ออุปกรณ์', { exact: true }).count()
-      // Authenticated fixtures do not expose device credentials; inspect a normal input instead.
-      expect(inputSize).toBe(0)
+    {
       await page.goto('/#transactions')
       await page.getByRole('button', { name: 'เพิ่มรายการ', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'เพิ่มรายการ', exact: true })
@@ -38,6 +36,17 @@ for (const [name, width, height] of [
       expect(rect!.y + rect!.height).toBeLessThanOrEqual(height + 1)
       await dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true }).scrollIntoViewIfNeeded()
       await expect(dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true })).toBeVisible()
+      if (width <= 760) {
+        const compactHeight = Math.min(height, 420)
+        await page.setViewportSize({ width, height: compactHeight })
+        await expect.poll(async () => {
+          const box = await dialog.boundingBox()
+          return box !== null && box.y >= 0 && box.y + box.height <= compactHeight + 1
+        }).toBe(true)
+        await dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true }).scrollIntoViewIfNeeded()
+        await expect(dialog.getByRole('button', { name: 'บันทึกรายการ', exact: true })).toBeVisible()
+        await page.setViewportSize({ width, height })
+      }
       await dialog.getByRole('button', { name: 'ปิดหน้าต่าง', exact: true }).click()
     }
     await page.goto('/#dashboard')

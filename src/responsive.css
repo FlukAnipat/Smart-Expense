@@ -56,6 +56,8 @@ body, #root { min-height: 100vh; min-height: 100dvh; }
   .heading-actions .button { margin-left: 0; white-space: normal; }
   .form-grid { grid-template-columns: minmax(0,1fr); }
   .filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .month-picker { max-width: 100%; }
+  .month-picker .icon-button { min-width: 44px; width: 44px; min-height: 44px; }
   .panel-heading { gap: 10px; }
   .settings-details>div { gap: 12px; align-items: flex-start; }
   .backup-actions .button { white-space: normal; height: auto; min-height: 48px; }
@@ -74,10 +76,10 @@ body, #root { min-height: 100vh; min-height: 100dvh; }
 @media (max-width:430px) {
   .topbar-right .connection-pill { display: none; }
   .topbar .breadcrumb { font-size: 12px; }
-  .simple-dashboard .page-heading { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  .simple-dashboard .page-heading { align-items: stretch; flex-direction: column; gap: 12px; }
   .simple-dashboard h1 { font-size: 21px; }
-  .simple-dashboard .month-picker { margin-left: auto; max-width: 170px; }
-  .simple-dashboard .month-picker .month-input { width: 103px; }
+  .simple-dashboard .month-picker { margin-left: 0; max-width: none; width: 100%; }
+  .simple-dashboard .month-picker .month-input { flex: 1; min-width: 0; width: auto; font-size: 16px!important; text-align: center; }
   .balance-card-widget .balance-card-face { padding-inline: 20px; }
   .balance-card-widget .balance-card-rotator { height: 312px; }
   .balance-card-widget .card-chip-row { margin-top: 16px; }
