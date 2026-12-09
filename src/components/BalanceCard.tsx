@@ -23,6 +23,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
   const [quiet, setQuiet] = useState(false)
   const [storageError, setStorageError] = useState('')
   const [switchDirection, setSwitchDirection] = useState<'next' | 'previous' | null>(null)
+  const [departing, setDeparting] = useState<DebitCardView | null>(null)
   const selected = cards.find(card => card.id === selectedId) ?? cards[0]
   const activeId = selected?.id
   const palette = `debit-palette-${Math.max(0, cards.indexOf(selected)) % 3}`
@@ -37,7 +38,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     const changed = () => {
       reduced.current = media.matches
-      if (media.matches) reset()
+      if (media.matches) { reset(); setDeparting(null) }
     }
     const stored = (e: StorageEvent) => {
       if (e.key === PRIVACY_KEY || e.key === null) setHidden(readHidden())
@@ -88,6 +89,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
   }
   function choose(id: string) {
     if (id === activeId) return
+    setDeparting(reduced.current ? null : selected ?? null)
     setSwitchDirection(cards.findIndex(card => card.id === id) > cards.findIndex(card => card.id === activeId) ? 'next' : 'previous')
     reset()
     onSelect(id)
@@ -95,7 +97,7 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
   return <section className="balance-card-widget" aria-label="บัตรยอดคงเหลือ">
     <div className="wallet-total"><div><span>ยอดเงินรวมทุกบัตร</span><small>{cards.length} บัญชีธนาคาร · รายการถึงวันนี้</small></div><strong className="wallet-total-value">{display(total)}</strong></div>
     <div className="card-deck-heading"><div><span className="card-deck-eyebrow">YOUR PERSONAL WALLET</span><h2><Layers3 size={17} /> บัตรและบัญชีของฉัน <small>{cards.length} บัญชีธนาคาร</small></h2></div>{onManage && <button type="button" className="card-manage-button" onClick={onManage}><Plus size={16} /><span>เพิ่ม / จัดการบัตร</span></button>}</div>
-    {selected && <div className={`balance-card-deck ${behind.length ? 'has-stacked-cards' : ''}`}>
+    {selected && <div className={`balance-card-deck ${behind.length ? 'has-stacked-cards' : ''} ${switchDirection ? `shuffle-${switchDirection}` : ''}`}>
       {behind.length > 0 && <div key={activeId} className={`card-stack-peeks peek-count-${behind.length} ${switchDirection ? 'card-stack-settle' : ''}`}>
         {behind.map((card, index) => <button key={card.id} type="button"
           className={`card-stack-peek peek-position-${index} debit-palette-${cards.findIndex(c => c.id === card.id) % 3}`}
@@ -108,7 +110,18 @@ export default function BalanceCard({ total, owner, cards, selectedId, onSelect,
       data-active="false" data-visible="true"
       onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}
       onPointerUp={e => { if (e.pointerType !== 'mouse') reset() }}>
-      <div className="balance-card-float"><div className="balance-card-tilt"><div key={activeId} className={`balance-card-rotator ${switchDirection ? `card-switch card-switch-${switchDirection}` : ''}`}>
+      {departing && departing.id !== activeId && <div key={`departing-${activeId}`} className="card-shuffle-outgoing" aria-hidden="true" inert>
+        <div className={`balance-card-face card-departing-face debit-palette-${Math.max(0, cards.findIndex(card => card.id === departing.id)) % 3}`}>
+          <div className="card-decoration"><i /><i /></div>
+          <div className="card-brand-row"><span className="card-wordmark">smart<span>expense</span><small>MADE FOR YOUR EVERYDAY</small></span><span className="card-type-pill">DEBIT<span className="card-status-dot" /></span></div>
+          <div className="card-chip-row"><span className="card-chip"><i /><i /><i /></span><Wifi size={24} className="card-contactless" /><span className="card-private-label">MY EVERYDAY ACCOUNT</span></div>
+          <div className="card-balance-block"><span className="departing-name">{departing.name}</span><strong className="departing-balance">{display(departing.balance)}</strong><span className="card-balance-date">ยอดบัญชีที่ผูกบัตรเดบิต · รายการถึงวันนี้</span></div>
+          <div className="card-month-totals"><span><ArrowDownLeft size={16} /><span>รายรับ</span><b>{hidden ? '••••' : `+${money(departing.income)}`}</b></span><span><ArrowUpRight size={16} /><span>รายจ่าย</span><b>{hidden ? '••••' : `−${money(departing.expense)}`}</b></span></div>
+          <div className="card-footer-row"><span className="card-owner"><small>ACCOUNT HOLDER</small>{owner}</span><span className="departing-account">DEBIT / DAILY</span></div>
+        </div>
+      </div>}
+      <div className="balance-card-float"><div className="balance-card-tilt"><div key={activeId} className={`balance-card-rotator ${switchDirection ? `card-switch card-switch-${switchDirection}` : ''}`}
+        onAnimationEnd={event => { if (event.target === event.currentTarget) setDeparting(null) }}>
         <div className={`balance-card-face balance-card-front ${palette}`} data-account={activeId}>
           <div className="card-decoration" aria-hidden="true"><i /><i /></div>
           <div className="card-reflection" aria-hidden="true" />

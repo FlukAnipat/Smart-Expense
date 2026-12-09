@@ -81,6 +81,16 @@ test('stacked debit cards switch real accounts, respect privacy and do not dupli
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-name', 'debit-card-arrive')
   await expect(card.locator('.balance-card-rotator')).toHaveCSS('animation-duration', '1s')
   await expect(card.locator('.balance-card-rotator')).toHaveClass(/card-switch-previous/)
+  const shuffle = await card.locator('.balance-card-rotator').evaluate(el => {
+    const animation = el.getAnimations()[0]
+    animation.pause(); animation.currentTime = 380
+    const matrix = new DOMMatrix(getComputedStyle(el).transform)
+    return { x: matrix.m41, y: matrix.m42 }
+  })
+  expect(Math.abs(shuffle.x)).toBeGreaterThan(5)
+  expect(Math.abs(shuffle.y)).toBeLessThan(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await card.locator('.balance-card-rotator').evaluate(el => el.getAnimations().forEach(animation => animation.play()))
   await expect(card.locator('.card-balance-value')).toHaveText('••••••')
   await expect(card.locator('.card-balance-label')).toHaveText('บัญชีธนาคาร')
   await card.getByRole('button', { name: 'แสดงยอดเงินบนบัตร', exact: true }).click()
